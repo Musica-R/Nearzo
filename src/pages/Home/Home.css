@@ -873,3 +873,7 @@
   font-size: 0.92rem;
   padding: 18px 0;
 }
+
+/* ---------------- Top Categories: 6 equal tiles, 2 per row ---------------- */
+.lk-top-category-tile { min-height: 200px; }
+.lk-top-category-tile-media { background-size: contain; background-position: center bottom; }

@@ -16,6 +16,7 @@ import {
   FiPhone,
   FiGlobe,
   FiBriefcase,
+  FiAward,
 } from "react-icons/fi";
 
 import { HiOutlineOfficeBuilding } from "react-icons/hi";
@@ -36,6 +37,7 @@ const navItems = [
   { label: "Activity", to: "/act", icon: FiCalendar },
   { label: "Nearby Stall", to: "/nearby-stall", icon: FiMapPin },
   { label: "Career Opportunities", to: "/careers", icon: FiBriefcase },
+  { label: "Student Entrepreneur", to: "/freelance", icon: FiAward },
 ];
 
 const socialLinks = [

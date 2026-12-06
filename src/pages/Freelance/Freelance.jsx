@@ -1,0 +1,218 @@
+import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { useSelector } from "react-redux";
+import {
+  Search,
+  PlusCircle,
+  ClipboardList,
+  HandHeart,
+  Wallet,
+  BadgeCheck,
+  GraduationCap,
+  Inbox,
+} from "lucide-react";
+import { FaWhatsapp } from "react-icons/fa6";
+import useFreelanceWorks from "../../hooks/useFreelance";
+import { WORK_CATEGORIES, formatINR } from "../../utils/freelanceStore";
+import { freelanceHero, onImgError } from "../../assets/freelance";
+import WorkCard from "../../components/Freelance/WorkCard";
+import "../../components/Freelance/Freelance.css";
+
+const HOW_IT_WORKS = [
+  { Icon: ClipboardList, title: "1. Post your work", text: "Say what you need and your budget, e.g. a Diwali poster for ₹1,000." },
+  { Icon: HandHeart, title: "2. A student takes it", text: "The owner is told on WhatsApp the moment someone takes the work." },
+  { Icon: Wallet, title: "3. Pay safely", text: "Amount is sent to Thozhaa and held until the work is delivered." },
+  { Icon: BadgeCheck, title: "4. Approve & finish", text: "Happy with it? Approve and the amount is released to the student." },
+];
+
+const Freelance = () => {
+  const works = useFreelanceWorks();
+  const user = useSelector((s) => s.auth.user);
+
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("all");
+  const [show, setShow] = useState("open");
+
+  const stats = useMemo(() => {
+    const open = works.filter((w) => w.status === "open");
+    return {
+      open: open.length,
+      budget: open.reduce((sum, w) => sum + Number(w.budget), 0),
+      finished: works.filter((w) => w.status === "finished").length,
+    };
+  }, [works]);
+
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return works.filter((w) => {
+      if (show === "open" && w.status !== "open") return false;
+      if (category !== "all" && w.category !== category) return false;
+      if (!q) return true;
+      return [w.title, w.description, w.brand, w.owner.name].some((t) =>
+        String(t || "").toLowerCase().includes(q)
+      );
+    });
+  }, [works, query, category, show]);
+
+  return (
+    <div className="fl-page">
+      {/* ---------- Hero ---------- */}
+      <section className="fl-hero">
+        <div className="fl-container fl-hero-inner">
+          <div>
+            <span className="fl-eyebrow">
+              <GraduationCap size={14} /> Student Entrepreneur
+            </span>
+            <h1>
+              Post your work. <span>Get it done</span> by talented students.
+            </h1>
+            <p>
+              Need a poster, a website or a reel? Post it with your budget. Students pick up the
+              work, and every update and payment stays on WhatsApp.
+            </p>
+
+            <div className="fl-hero-actions">
+              <Link to="/freelance/post" className="fl-btn fl-btn-primary">
+                <PlusCircle size={18} /> Post a work
+              </Link>
+              <a href="#fl-works" className="fl-btn fl-btn-ghost">
+                Browse works
+              </a>
+            </div>
+
+            <div className="fl-hero-stats">
+              <div>
+                <strong>{stats.open}</strong>
+                <span>Open works</span>
+              </div>
+              <div>
+                <strong>{formatINR(stats.budget)}</strong>
+                <span>Up for grabs</span>
+              </div>
+              <div>
+                <strong>{stats.finished}</strong>
+                <span>Finished</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="fl-hero-art" aria-hidden="true">
+            <img src={freelanceHero} alt="" onError={onImgError} />
+          </div>
+        </div>
+      </section>
+
+      <div className="fl-container">
+        {/* ---------- How it works ---------- */}
+        <div className="fl-steps">
+          {HOW_IT_WORKS.map(({ Icon, title, text }) => (
+            <div className="fl-step" key={title}>
+              <span className="fl-step-icon">
+                <Icon size={20} />
+              </span>
+              <div>
+                <strong>{title}</strong>
+                <span>{text}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* ---------- Works ---------- */}
+        <div className="fl-section-head" id="fl-works">
+          <div>
+            <h2>Available works</h2>
+            <p>Pick a work that matches your skill and take it.</p>
+          </div>
+          {user && (
+            <Link to="/profile" className="fl-btn fl-btn-outline">
+              My works
+            </Link>
+          )}
+        </div>
+
+        <div className="fl-toolbar">
+          <label className="fl-search">
+            <Search size={17} />
+            <input
+              type="search"
+              placeholder="Search poster, website, reels…"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </label>
+          <div className="fl-chips" role="group" aria-label="Show">
+            <button
+              type="button"
+              className={`fl-chip ${show === "open" ? "is-active" : ""}`}
+              onClick={() => setShow("open")}
+            >
+              Open
+            </button>
+            <button
+              type="button"
+              className={`fl-chip ${show === "all" ? "is-active" : ""}`}
+              onClick={() => setShow("all")}
+            >
+              All works
+            </button>
+          </div>
+        </div>
+
+        <div className="fl-chips" style={{ marginBottom: 22 }} role="group" aria-label="Category">
+          <button
+            type="button"
+            className={`fl-chip ${category === "all" ? "is-active" : ""}`}
+            onClick={() => setCategory("all")}
+          >
+            All categories
+          </button>
+          {WORK_CATEGORIES.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              className={`fl-chip ${category === c.id ? "is-active" : ""}`}
+              onClick={() => setCategory(c.id)}
+            >
+              {c.label}
+            </button>
+          ))}
+        </div>
+
+        {visible.length === 0 ? (
+          <div className="fl-empty">
+            <Inbox size={34} />
+            <h3>No works found</h3>
+            <p>Try another category or search, or be the first to post one.</p>
+            <Link to="/freelance/post" className="fl-btn fl-btn-primary" style={{ marginTop: 14 }}>
+              <PlusCircle size={18} /> Post a work
+            </Link>
+          </div>
+        ) : (
+          <div className="fl-grid">
+            {visible.map((work) => (
+              <WorkCard key={work.id} work={work} />
+            ))}
+          </div>
+        )}
+
+        {/* ---------- WhatsApp note ---------- */}
+        <div className="fl-whatsapp-band">
+          <span className="ico">
+            <FaWhatsapp size={28} />
+          </span>
+          <div>
+            <h3>Updates and payments run on WhatsApp</h3>
+            <p>
+              When a work is taken, delivered, finished or cancelled, you get a ready-written
+              WhatsApp message to send. Payment proof and release are confirmed with Thozhaa on
+              WhatsApp too, so nothing gets lost.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default Freelance;

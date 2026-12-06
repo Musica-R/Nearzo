@@ -4,6 +4,7 @@ import { Mail, Phone, MapPin, LogOut, Briefcase, Store, ChevronRight } from "luc
 import { getUserRole, getUserType } from "../../utils/role";
 import { logout } from "../../redux/slices/authSlice";
 import MyBookings from "../../components/MyBookings/MyBookings";
+import MyFreelanceWork from "../../components/MyFreelanceWork/MyFreelanceWork";
 // Your existing customer profile page
 import UserProfile from "./Profile";
 import "./Profile.css";
@@ -108,6 +109,7 @@ const VendorProfile = ({ user }) => {
 
           <main className="profile-main">
             <MyBookings userId={user.id} />
+            <MyFreelanceWork />
           </main>
         </div>
       </div>

@@ -8,10 +8,12 @@ import {
   CalendarCheck,
   Briefcase,
   Store,
+  GraduationCap,
   ChevronRight,
 } from "lucide-react";
 import { logout } from "../../redux/slices/authSlice";
 import MyBookings from "../../components/MyBookings/MyBookings";
+import MyFreelanceWork from "../../components/MyFreelanceWork/MyFreelanceWork";
 import "./Profile.css";
 
 const initialsOf = (name = "") =>
@@ -48,6 +50,7 @@ const Profile = () => {
     { to: "/activity", Icon: CalendarCheck, text: "My activity" },
     { to: "/nearby-stall", Icon: Store, text: "Browse nearby shops" },
     { to: "/vendors", Icon: Briefcase, text: "Browse services" },
+    { to: "/freelance", Icon: GraduationCap, text: "Student Entrepreneur works" },
   ];
 
   return (
@@ -118,6 +121,7 @@ const Profile = () => {
 
           <main className="profile-main">
             <MyBookings userId={user.id} />
+            <MyFreelanceWork />
           </main>
         </div>
       </div>

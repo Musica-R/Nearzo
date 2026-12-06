@@ -10,6 +10,9 @@ import LocationBar from "../../components/LocationBar/LocationBar";
 import ServiceCard from "../../components/ServiceCard/ServiceCard";
 import VendorCard from "../../components/VendorCard/VendorCard";
 import JobCard from "../../components/JobCard/JobCard";
+import WorkCard from "../../components/Freelance/WorkCard";
+import useFreelanceWorks from "../../hooks/useFreelance";
+import { freelanceTile } from "../../assets/freelance";
 import { getCategories } from "../../redux/slices/categorySlice";
 import {
   fetchAllCategories,
@@ -30,7 +33,14 @@ import "./Home.css";
 
 
 
-const GROUP_ORDER = ["home-services", "learning-training", "sports-fitness", "nearby-shop", "career-opportunities"];
+const GROUP_ORDER = [
+  "home-services",
+  "learning-training",
+  "sports-fitness",
+  "nearby-shop",
+  "career-opportunities",
+  "student-entrepreneur",
+];
 
 
 const GROUP_META = {
@@ -79,6 +89,15 @@ const GROUP_META = {
     image: "/assets/job.webp",
     to: "/careers",
   },
+  "student-entrepreneur": {
+    title: "Student Entrepreneur",
+    tagline: "Post your work or take freelance work and earn",
+    icon: "GraduationCap",
+    tint: "#FFF1E6",
+    iconColor: "#E85A2A",
+    image: freelanceTile,
+    to: "/freelance",
+  },
 };
 
 const exclusiveOffers = [
@@ -123,13 +142,15 @@ const trustBadges = [
 const heroHighlightStats = [
   { value: "10,000+", label: "Happy Customers" },
   { value: "500+", label: "Verified Vendors" },
-  { value: "5", label: "Service Categories" },
+  { value: "6", label: "Service Categories" },
   { value: "4.8★", label: "Average Rating" },
 ];
 
 // nearby-shop has no category endpoint — its homepage content comes from
 // the live near-stalls-all feed (see "Near You" below) instead.
-const SERVICE_GROUPS = GROUP_ORDER.filter((g) => g !== "nearby-shop" && g !== "career-opportunities");
+const SERVICE_GROUPS = GROUP_ORDER.filter(
+  (g) => g !== "nearby-shop" && g !== "career-opportunities" && g !== "student-entrepreneur"
+);
 
 // How far each arrow-click scrolls the row, in px.
 const SCROLL_STEP = 640;
@@ -150,6 +171,13 @@ const Home = () => {
   // Latest Job Openings — live from /jobs, capped to 6.
   const [latestJobs, setLatestJobs] = useState([]);
   const [jobsLoading, setJobsLoading] = useState(true);
+
+  // Student Entrepreneur - newest open works (static store, see utils/freelanceStore.js)
+  const freelanceWorks = useFreelanceWorks();
+  const latestWorks = useMemo(
+    () => freelanceWorks.filter((w) => w.status === "open").slice(0, 3),
+    [freelanceWorks]
+  );
 
   // Location filter (city / current location / radius) from the LocationBar.
   // Near You, Top Rated Providers and Latest Jobs all follow it.
@@ -341,7 +369,7 @@ const Home = () => {
                   <Link
                     key={groupId}
                     to={meta.to}
-                    className={`lk-top-category-tile${groupId === "career-opportunities" ? " lk-top-category-tile-wide" : ""}`}
+                    className="lk-top-category-tile"
                     style={{ background: meta.tint, cursor: "pointer" }}
                   >
                     <div className="lk-top-category-tile-body">
@@ -351,20 +379,10 @@ const Home = () => {
                       <h5>{meta.title}</h5>
                       <p>{meta.tagline}</p>
                     </div>
-                    {groupId === "career-opportunities" ? (
-                      <div className="lk-top-category-tile-media lk-top-category-tile-media-img">
-                        <img src={meta.image} alt={meta.title} />
-                      </div>
-                    ) : (
-                      <div
-                        className="lk-top-category-tile-media"
-                        style={{ backgroundImage: meta.image ? `url(${meta.image})` : undefined, cursor: "pointer" }}
-                      >
-                        {/* <span className="lk-top-category-tile-arrow">
-                          <Icons.ArrowRight size={16} />
-                        </span> */}
-                      </div>
-                    )}
+                    <div
+                      className="lk-top-category-tile-media"
+                      style={{ backgroundImage: meta.image ? `url(${meta.image})` : undefined }}
+                    />
                   </Link>
                 );
               })}
@@ -533,6 +551,35 @@ const Home = () => {
           </div>
         </section>
       )}
+
+      {/* ---------- Student Entrepreneur - newest open freelance works ---------- */}
+      <section className="lk-section">
+        <div className="lk-container">
+          <SectionHeader
+            eyebrow="Student Entrepreneur"
+            title="Freelance Work Near You"
+            subtitle="Post a work or take one. Updates and payments run on WhatsApp."
+            linkTo="/freelance"
+          />
+          {latestWorks.length === 0 ? (
+            <p className="lk-home-empty">No open works right now. Be the first to post one.</p>
+          ) : (
+            <div className="fl-grid">
+              {latestWorks.map((work) => (
+                <WorkCard key={work.id} work={work} />
+              ))}
+            </div>
+          )}
+          <div className="fl-home-cta" style={{ marginTop: 18 }}>
+            <Link to="/freelance/post" className="lk-btn lk-btn-primary">
+              Post a work
+            </Link>
+            <Link to="/freelance" className="lk-btn" style={{ background: "#fff", color: "#14213D", border: "1px solid #E3E7EF" }}>
+              Browse all works
+            </Link>
+          </div>
+        </div>
+      </section>
 
       {/* ---------- Top Rated Providers — live from /all-vendors (unchanged) ---------- */}
       <section className="lk-section">

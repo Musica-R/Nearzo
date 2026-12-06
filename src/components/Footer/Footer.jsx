@@ -8,6 +8,7 @@ const exploreLinks = [
   { label: "Learning & Training", to: "/service", icon: GraduationCap },
   { label: "Sports & Fitness", to: "/service", icon: Dumbbell },
   { label: "Nearby Shops", to: "/nearby-stall", icon: Store },
+  { label: "Student Entrepreneur", to: "/freelance", icon: GraduationCap },
 ];
 
 const companyLinks = [

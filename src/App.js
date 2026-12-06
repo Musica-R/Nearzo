@@ -22,6 +22,9 @@ import BusinessPortfolio from "./pages/BusinessPortfolio/BusinessPortfolio";
 import JobListing from "./pages/JobListing/JobListing";
 import JobDetail from "./pages/JobListing/JobDetail";
 import VerifyOtp from "./pages/Verifyotp/Verifyotp";
+import Freelance from "./pages/Freelance/Freelance";
+import PostWork from "./pages/Freelance/PostWork";
+import WorkDetail from "./pages/Freelance/WorkDetail";
 
 function App() {
   // NOTE: the old `localStorage.removeItem("lokal_location")` line is removed.
@@ -65,6 +68,18 @@ function App() {
           <Route path="/business-portfolio" element={<BusinessPortfolio />} />
           <Route path="/careers" element={<JobListing />} />
           <Route path="/careers/:id" element={<JobDetail />} />
+
+          {/* Student Entrepreneur (freelance work) */}
+          <Route path="/freelance" element={<Freelance />} />
+          <Route
+            path="/freelance/post"
+            element={
+              <RequireAuth>
+                <PostWork />
+              </RequireAuth>
+            }
+          />
+          <Route path="/freelance/:id" element={<WorkDetail />} />
 
           {/* keep the catch-all LAST */}
           <Route path="*" element={<Home />} />
