@@ -127,7 +127,7 @@ const BusinessPortfolio = () => {
 
                     <div className="bp-hero-visual">
                         <img
-                            src="/port3.png"
+                            src="/port3.webp"
                             alt="Small business owner standing in her shop"
                             className="bp-hero-photo"
                         />
