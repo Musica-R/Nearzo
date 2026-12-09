@@ -1,4 +1,4 @@
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, Navigate } from "react-router-dom";
 import Navbar from "./components/Navbar/Navbar";
 import Footer from "./components/Footer/Footer";
 import Home from "./pages/Home/Home";
@@ -14,6 +14,7 @@ import ProviderProfile from "./components/ProviderProfile/ProviderProfile";
 import CategoryListing from "./pages/CategoryListing/CategoryListing";
 import ScrollToTop from "./components/ScrollToTop";
 import RequireAuth from "./components/Requireauth";
+import RequireFreelancer from "./components/RequireFreelancer";
 import TermsAndConditions from "./components/TermsAndConditions/TermsAndConditions";
 import PrivacyPolicy from "./components/PrivacyPolicy/PrivacyPolicy";
 import About from "./pages/About/About";
@@ -23,8 +24,8 @@ import JobListing from "./pages/JobListing/JobListing";
 import JobDetail from "./pages/JobListing/JobDetail";
 import VerifyOtp from "./pages/Verifyotp/Verifyotp";
 import Freelance from "./pages/Freelance/Freelance";
-import PostWork from "./pages/Freelance/PostWork";
 import WorkDetail from "./pages/Freelance/WorkDetail";
+import BecomeFreelancer from "./pages/BecomeFreelancer/BecomeFreelancer";
 
 function App() {
   // NOTE: the old `localStorage.removeItem("lokal_location")` line is removed.
@@ -69,17 +70,34 @@ function App() {
           <Route path="/careers" element={<JobListing />} />
           <Route path="/careers/:id" element={<JobDetail />} />
 
-          {/* Student Entrepreneur (freelance work) */}
-          <Route path="/freelance" element={<Freelance />} />
+          {/* Student Entrepreneur: only for accounts whose type array has "Freelancer" */}
           <Route
-            path="/freelance/post"
+            path="/freelance"
+            element={
+              <RequireFreelancer>
+                <Freelance />
+              </RequireFreelancer>
+            }
+          />
+          {/* Any logged-in customer: update the profile to become a freelancer */}
+          <Route
+            path="/freelancer-profile"
             element={
               <RequireAuth>
-                <PostWork />
+                <BecomeFreelancer />
               </RequireAuth>
             }
           />
-          <Route path="/freelance/:id" element={<WorkDetail />} />
+          {/* works are now posted from the Become Vendor page */}
+          <Route path="/freelance/post" element={<Navigate to="/become-vendor" replace />} />
+          <Route
+            path="/freelance/:id"
+            element={
+              <RequireFreelancer>
+                <WorkDetail />
+              </RequireFreelancer>
+            }
+          />
 
           {/* keep the catch-all LAST */}
           <Route path="*" element={<Home />} />

@@ -32,6 +32,21 @@ export const getUserRole = (user) => {
   return type && type !== "user" ? "vendor" : "user";
 };
 
+// user.type from the login response: ["user", "Freelancer"], ["Home Services", ...], "user" ...
+export const getTypeList = (user) => {
+  const t = user?.type;
+  if (!t) return [];
+  if (Array.isArray(t)) return t.map((x) => String(x).trim()).filter(Boolean);
+  return String(t)
+    .split(/[|,]/)
+    .map((x) => x.trim())
+    .filter(Boolean);
+};
+
+// true when the type array contains "Freelancer" (any case / spacing)
+export const hasFreelancerType = (user) =>
+  getTypeList(user).some((t) => t.toLowerCase().replace(/[^a-z]/g, "") === "freelancer");
+
 export const getUserType = (user) => {
   const t = user?.type;
   return t && String(t).toLowerCase() !== "user" ? t : null;

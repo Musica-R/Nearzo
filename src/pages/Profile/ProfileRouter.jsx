@@ -1,7 +1,7 @@
 import { Link, Navigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { Mail, Phone, MapPin, LogOut, Briefcase, Store, ChevronRight } from "lucide-react";
-import { getUserRole, getUserType } from "../../utils/role";
+import { getUserRole, getUserType, getTypeList, hasFreelancerType } from "../../utils/role";
 import { logout } from "../../redux/slices/authSlice";
 import MyBookings from "../../components/MyBookings/MyBookings";
 import MyFreelanceWork from "../../components/MyFreelanceWork/MyFreelanceWork";
@@ -18,17 +18,10 @@ const initialsOf = (name = "") =>
     .join("")
     .toUpperCase();
 
-// "Home Services|Activity" -> ["Home Services", "Activity"]
-const splitTypes = (type) =>
-  String(type || "")
-    .split("|")
-    .map((t) => t.trim())
-    .filter(Boolean);
-
 const VendorProfile = ({ user }) => {
   const dispatch = useDispatch();
   const type = getUserType(user);
-  const typeList = splitTypes(type);
+  const typeList = getTypeList(user); // e.g. ["Home Services", "Freelancer"]
 
   const contacts = [
     { key: "email", Icon: Mail, label: "Email", value: user.email },
@@ -93,7 +86,7 @@ const VendorProfile = ({ user }) => {
             <section className="profile-card">
               <h3>Quick links</h3>
               <div className="profile-links">
-                <Link to={type ? `/become-vendor?type=${encodeURIComponent(type)}` : "/become-vendor"}>
+                <Link to={type ? `/become-vendor?type=${encodeURIComponent(getTypeList(user).join("|"))}` : "/become-vendor"}>
                   <span className="profile-link-ico"><Store size={15} /></span>
                   <span>Manage my vendor listing</span>
                   <ChevronRight size={16} className="profile-link-go" />
@@ -109,7 +102,7 @@ const VendorProfile = ({ user }) => {
 
           <main className="profile-main">
             <MyBookings userId={user.id} />
-            <MyFreelanceWork />
+            {hasFreelancerType(user) && <MyFreelanceWork />}
           </main>
         </div>
       </div>

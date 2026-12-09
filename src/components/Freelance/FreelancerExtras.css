@@ -1,0 +1,155 @@
+/* Extra styles for the API-based Student Entrepreneur screens.
+   Uses the tokens from Freelance.css (--fl-*). */
+
+/* 6-step progress line (the old one had 5) */
+.fl-tracker.fl-tracker-6 {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+@media (max-width: 640px) {
+  .fl-tracker.fl-tracker-6 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 18px;
+  }
+}
+
+/* loading + error */
+.fl-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 48px 0;
+  color: var(--fl-muted);
+  font-size: 14px;
+}
+.fl-spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--fl-line);
+  border-top-color: var(--fl-primary);
+  border-radius: 50%;
+  animation: fl-spin 0.7s linear infinite;
+}
+@keyframes fl-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* freelancer picker (right side of the work page) */
+.fl-assign-search {
+  width: 100%;
+  padding: 9px 12px;
+  margin: 4px 0 10px;
+  border: 1px solid var(--fl-line);
+  border-radius: var(--fl-radius-sm);
+  font: inherit;
+  font-size: 14px;
+}
+.fl-assign-search:focus {
+  outline: none;
+  border-color: var(--fl-primary);
+}
+.fl-assign-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 340px;
+  overflow-y: auto;
+}
+.fl-assign-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--fl-line);
+  border-radius: var(--fl-radius-sm);
+  background: var(--fl-surface);
+}
+.fl-assign-item.is-selected {
+  border-color: var(--fl-primary);
+  background: var(--fl-primary-tint);
+}
+.fl-assign-who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.fl-assign-who strong {
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fl-assign-who small {
+  color: var(--fl-muted);
+  font-size: 12px;
+}
+.fl-assign-item .fl-btn {
+  padding: 7px 12px;
+  font-size: 13px;
+}
+.fl-assign-note {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--fl-muted);
+}
+
+/* status checklist: taken / paid / delivered / finished */
+.fl-check-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.fl-check-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--fl-line);
+  border-radius: var(--fl-radius-sm);
+}
+.fl-check-row.is-done {
+  background: #effaf3;
+  border-color: #b9e6cb;
+}
+.fl-check-dot {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--fl-line);
+  color: #fff;
+}
+.fl-check-row.is-done .fl-check-dot {
+  background: #17794a;
+}
+.fl-check-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.fl-check-text strong {
+  font-size: 14px;
+}
+.fl-check-text small {
+  color: var(--fl-muted);
+  font-size: 12px;
+}
+.fl-check-row .fl-btn {
+  padding: 7px 12px;
+  font-size: 13px;
+}
+.fl-role-note {
+  margin: 0 0 4px;
+  font-size: 13px;
+  color: var(--fl-muted);
+}

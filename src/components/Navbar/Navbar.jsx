@@ -27,7 +27,7 @@ import {
   FaLinkedinIn,
 } from "react-icons/fa6";
 import { logout } from "../../redux/slices/authSlice";
-import { useEffectiveRole } from "../../utils/role";
+import { useEffectiveRole, hasFreelancerType } from "../../utils/role";
 import PopupManager from "../popups/PopupManager";
 import "./Navbar.css";
 
@@ -60,6 +60,10 @@ const Navbar = () => {
   const vendorTo = type
     ? `/become-vendor?type=${encodeURIComponent(type)}`
     : "/become-vendor";
+
+  // "Student Entrepreneur" only for accounts whose type array has "Freelancer"
+  const showFreelance = !!user && hasFreelancerType(user);
+  const visibleNavItems = navItems.filter((item) => item.to !== "/freelance" || showFreelance);
 
   const closeMenu = () => setOpen(false);
   const toggleMenu = () => setOpen((prev) => !prev);
@@ -119,7 +123,7 @@ const Navbar = () => {
 
         {/* Desktop nav */}
         <nav className="lk-navbar-nav lk-navbar-nav-desktop">
-          {navItems.map((item) => {
+          {visibleNavItems.map((item) => {
             const Icon = item.icon;
             return (
               <NavLink
@@ -226,7 +230,7 @@ const Navbar = () => {
         </div>
 
         <div className="lk-drawer-links">
-          {navItems.map((item) => {
+          {visibleNavItems.map((item) => {
             const Icon = item.icon;
             return (
               <NavLink

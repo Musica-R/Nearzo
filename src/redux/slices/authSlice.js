@@ -103,6 +103,13 @@ const authSlice = createSlice({
       localStorage.removeItem("lokal_user");
       clearRoleChoice();
     },
+    // Replace / merge fields of the logged-in user (e.g. after "become a freelancer")
+    // and keep localStorage in step so a refresh keeps the new type.
+    updateUser: (state, action) => {
+      if (!state.user) return;
+      state.user = { ...state.user, ...action.payload };
+      localStorage.setItem("lokal_user", JSON.stringify(state.user));
+    },
     clearAuthError: (state) => {
       state.error = null;
       state.fieldErrors = {};
@@ -170,5 +177,5 @@ const authSlice = createSlice({
   },
 });
 
-export const { logout, clearAuthError } = authSlice.actions;
+export const { logout, clearAuthError, updateUser } = authSlice.actions;
 export default authSlice.reducer;

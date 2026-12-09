@@ -1,0 +1,41 @@
+/* Accept box + other-person status rows (used by AssignmentChecklist). Uses --fl-* tokens. */
+.fl-accept-box {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px 14px;
+  align-items: center;
+  padding: 14px;
+  margin-bottom: 14px;
+  border: 1px solid var(--fl-primary);
+  background: var(--fl-primary-tint);
+  border-radius: var(--fl-radius-sm);
+}
+.fl-accept-box .fl-btn {
+  grid-column: 1 / -1;
+  width: 100%;
+  justify-content: center;
+}
+.fl-accept-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--fl-primary);
+}
+.fl-accept-box strong {
+  display: block;
+  font-size: 15px;
+}
+.fl-accept-box p {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--fl-muted);
+}
+.fl-check-other {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--fl-line);
+  opacity: 0.9;
+}

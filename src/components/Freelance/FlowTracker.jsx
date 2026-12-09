@@ -1,39 +1,23 @@
-import { Check, X } from "lucide-react";
-import { flowStep } from "../../utils/freelanceStore";
+import { Check } from "lucide-react";
+import { progressSteps } from "../../utils/freelancer";
 
-const STEPS = [
-  { label: "Posted", hint: "Work is live" },
-  { label: "Taken", hint: "Freelancer started" },
-  { label: "Paid", hint: "Amount held safely" },
-  { label: "Delivered", hint: "Files sent" },
-  { label: "Finished", hint: "Approved & released" },
-];
-
+/** Posted > Assigned > Taken > Paid > Delivered > Finished (each step follows its own flag). */
 const FlowTracker = ({ work }) => {
-  const step = flowStep(work);
-  const cancelled = step === -1;
+  const steps = progressSteps(work);
+  const currentIndex = steps.findIndex((s) => !s.done);
 
   return (
-    <ol className={`fl-tracker ${cancelled ? "is-cancelled" : ""}`} aria-label="Work progress">
-      {STEPS.map((s, i) => {
-        const done = !cancelled && i <= step;
-        const current = !cancelled && i === step && step < 4;
-        return (
-          <li key={s.label} className={`${done ? "is-done" : ""} ${current ? "is-current" : ""}`}>
-            <span className="fl-tracker-dot">{done ? <Check size={14} strokeWidth={3} /> : i + 1}</span>
-            <strong>{s.label}</strong>
-            <small>{s.hint}</small>
-          </li>
-        );
-      })}
-      {cancelled && (
-        <li className="fl-tracker-cancel">
-          <span className="fl-tracker-dot">
-            <X size={14} strokeWidth={3} />
-          </span>
-          <strong>Cancelled</strong>
+    <ol className="fl-tracker fl-tracker-6" aria-label="Work progress">
+      {steps.map((s, i) => (
+        <li
+          key={s.label}
+          className={`${s.done ? "is-done" : ""} ${i === currentIndex ? "is-current" : ""}`}
+        >
+          <span className="fl-tracker-dot">{s.done ? <Check size={14} strokeWidth={3} /> : i + 1}</span>
+          <strong>{s.label}</strong>
+          <small>{s.hint}</small>
         </li>
-      )}
+      ))}
     </ol>
   );
 };

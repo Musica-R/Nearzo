@@ -21,7 +21,20 @@ const TABS = [
   { key: "activity", label: "Activity Provider", icon: Sparkles },
   { key: "stall", label: "Nearby Stall", icon: MapPin },
   { key: "job", label: "Post a Job", icon: Briefcase },
+  { key: "freelancer", label: "Post Freelance Work", icon: Award },
 ];
+
+// Exactly the values the API accepts for the freelancer work `category`
+const WORK_CATEGORIES = [
+  "Design & Posters",
+  "Website & App",
+  "Video & Photo",
+  "Writing",
+  "Marketing",
+  "Other",
+];
+
+const todayISO = () => new Date().toISOString().slice(0, 10);
 
 const ACTIVITY_TYPES = ["Learning & Training", "Sports & Fitness"];
 
@@ -47,6 +60,8 @@ const TYPE_TO_TAB = {
   nearstalls: "stall",
   stall: "stall",
   stalls: "stall",
+  freelancer: "freelancer",
+  freelancers: "freelancer",
 };
 
 // The type name sent to the backend for each form
@@ -55,6 +70,7 @@ const TAB_API_TYPE = {
   activity: "Activity",
   job: "jobs",
   stall: "nearbystall",
+  freelancer: "Freelancer", // not sent: POST /freelancer-works has no `type` field
 };
 
 // user.type can be an array, a JSON string, or "A|B" / "A,B"
@@ -119,6 +135,10 @@ const HERO_COPY = {
     title: "Post a Job",
     sub: "Post a job opening under your account — it's free and goes live after a quick review.",
   },
+  freelancer: {
+    title: "Post Freelance Work",
+    sub: "Post a work for student freelancers, then assign the freelancer you like from the Student Entrepreneur page.",
+  },
 };
 
 const initialState = {
@@ -175,6 +195,14 @@ const initialState = {
   benefits: "",
   responsibilities: "",
   requirements: "",
+
+  // freelancer work (POST /freelancer-works)
+  work_title: "",
+  work_category: "Design & Posters",
+  work_description: "",
+  amount: "",
+  deadline: "",
+  work_image: null,
 };
 
 /* Small wrapper: icon-prefixed input/select "pill" field */
@@ -343,7 +371,18 @@ const BecomeVendor = () => {
 
     // Vendor id from localStorage ("lokal_user") + the type of the form being submitted
     if (vendorUser?.id != null) fd.append("user_id", vendorUser.id);
-    fd.append("type", TAB_API_TYPE[form.type]);
+    if (form.type !== "freelancer") fd.append("type", TAB_API_TYPE[form.type]);
+
+    if (form.type === "freelancer") {
+      fd.append("work_title", form.work_title);
+      fd.append("category", form.work_category);
+      if (form.company_name) fd.append("company_name", form.company_name);
+      fd.append("description", form.work_description);
+      fd.append("amount", form.amount);
+      fd.append("deadline", form.deadline);
+      fd.append("whatsapp_number", form.whatsapp_number);
+      if (form.work_image) fd.append("profile_image", form.work_image);
+    }
 
     if (form.type === "service") {
       fd.append("role", "vendor");
@@ -489,9 +528,11 @@ const BecomeVendor = () => {
                 <div className="bv-success-icon">
                   <CheckCircle2 size={36} />
                 </div>
-                <h3>Application submitted!</h3>
+                <h3>{form.type === "freelancer" ? "Work posted!" : "Application submitted!"}</h3>
                 <p className="text-muted">
-                  We've received your details. Our team will verify and get back to you shortly.
+                  {form.type === "freelancer"
+                    ? "Your work is live. Open the Student Entrepreneur page to assign a freelancer and track its progress."
+                    : "We've received your details. Our team will verify and get back to you shortly."}
                 </p>
                 <button
                   className="btn btn-primary"
@@ -518,6 +559,7 @@ const BecomeVendor = () => {
                       {form.type === "activity" && "Activity Details"}
                       {form.type === "stall" && "Stall Details"}
                       {form.type === "job" && "Job Details"}
+                      {form.type === "freelancer" && "Work Details"}
                     </span>
                   </div>
 
@@ -841,7 +883,70 @@ const BecomeVendor = () => {
                     )}
 
 
-                    {form.type !== "job" && (
+                    {/* ---------------- FREELANCER WORK ---------------- */}
+                    {form.type === "freelancer" && (
+                      <>
+                        <label className="bv-span-2">
+                          <span className="bv-label-text">Work Title <span className="req">*</span></span>
+                          <Field icon={Briefcase}>
+                            <input name="work_title" value={form.work_title} onChange={handleChange} required maxLength={255} placeholder="e.g. Diwali Poster Design" />
+                          </Field>
+                        </label>
+
+                        <label>
+                          <span className="bv-label-text">Category <span className="req">*</span></span>
+                          <Field icon={Tag}>
+                            <select name="work_category" value={form.work_category} onChange={handleChange} required>
+                              {WORK_CATEGORIES.map((c) => (
+                                <option key={c} value={c}>{c}</option>
+                              ))}
+                            </select>
+                          </Field>
+                        </label>
+
+                        <label>
+                          <span className="bv-label-text">Company Name</span>
+                          <Field icon={Building2}>
+                            <input name="company_name" value={form.company_name} onChange={handleChange} maxLength={255} placeholder="e.g. ABC Jewellery Shop" />
+                          </Field>
+                        </label>
+
+                        <label className="bv-span-2">
+                          <span className="bv-label-text">Description <span className="req">*</span></span>
+                          <textarea className="bv-textarea" name="work_description" value={form.work_description} onChange={handleChange} required rows={4} placeholder="Tell the freelancer exactly what you need: size, language, style, files you will share…" />
+                        </label>
+
+                        <label>
+                          <span className="bv-label-text">Amount (₹) <span className="req">*</span></span>
+                          <Field icon={IndianRupee}>
+                            <input type="number" min="1" step="1" name="amount" value={form.amount} onChange={handleChange} required placeholder="e.g. 1000" />
+                          </Field>
+                        </label>
+
+                        <label>
+                          <span className="bv-label-text">Deadline <span className="req">*</span></span>
+                          <Field icon={CalendarDays}>
+                            <input type="date" name="deadline" min={todayISO()} value={form.deadline} onChange={handleChange} required />
+                          </Field>
+                        </label>
+
+                        <label className="bv-span-2">
+                          <span className="bv-label-text">WhatsApp Number <span className="req">*</span></span>
+                          <Field icon={MessageCircle}>
+                            <input name="whatsapp_number" value={form.whatsapp_number} onChange={handleChange} required maxLength={20} inputMode="tel" placeholder="e.g. 9876543210" />
+                          </Field>
+                        </label>
+
+                        <label className="bv-span-2">
+                          <span className="bv-label-text">Company Logo / Image</span>
+                          <Field icon={ImagePlus}>
+                            <input type="file" name="work_image" accept="image/jpeg,image/png,image/jpg,image/webp" onChange={handleFileChange} />
+                          </Field>
+                        </label>
+                      </>
+                    )}
+
+                    {form.type !== "job" && form.type !== "freelancer" && (
                       <>
                         <label className="bv-span-2">
                           <span className="bv-label-text">Address Line<span className="req">*</span></span>
@@ -1124,7 +1229,7 @@ const BecomeVendor = () => {
                   {error && <p className="bv-error">{error}</p>}
 
                   <button type="submit" className="btn btn-primary btn-block bv-submit" disabled={loading}>
-                    {loading ? "Submitting..." : "Submit Application"}
+                    {loading ? (form.type === "freelancer" ? "Posting..." : "Submitting...") : form.type === "freelancer" ? "Post Work" : "Submit Application"}
                   </button>
                 </div>
               </form>

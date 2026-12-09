@@ -1,4 +1,6 @@
 import { Link } from "react-router-dom";
+import { useSelector } from "react-redux";
+import { hasFreelancerType } from "../../utils/role";
 import { MapPin, Phone, Mail, Clock, Heart, ChevronRight, Send, Grid2X2, Users, Home, GraduationCap, Dumbbell, Store, UserPlus, FileText, HelpCircle, ShieldCheck } from "lucide-react";
 import "./Footer.css";
 
@@ -19,7 +21,12 @@ const companyLinks = [
   { label: "Privacy Policy", to: "/privacy", icon: ShieldCheck },
 ];
 
-const Footer = () => (
+const Footer = () => {
+  const user = useSelector((s) => s.auth.user);
+  // "Student Entrepreneur" only for accounts whose type array has "Freelancer"
+  const links = exploreLinks.filter((l) => l.to !== "/freelance" || hasFreelancerType(user));
+
+  return (
   <footer className="lf-footer">
     <div className="lf-glow" aria-hidden="true" />
     <div className="lf-dots" aria-hidden="true" />
@@ -49,7 +56,7 @@ const Footer = () => (
             <h4>Explore</h4>
           </div>
           <ul className="lf-links">
-            {exploreLinks.map(({ label, to, icon: Icon }) => (
+            {links.map(({ label, to, icon: Icon }) => (
               <li key={label}>
                 <Link to={to} className="lf-link-row">
                   <span className="lf-link-left">
@@ -137,6 +144,7 @@ const Footer = () => (
       </div>
     </div>
   </footer>
-);
+  );
+};
 
 export default Footer;

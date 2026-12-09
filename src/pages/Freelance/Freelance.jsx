@@ -5,54 +5,57 @@ import {
   Search,
   PlusCircle,
   ClipboardList,
-  HandHeart,
-  Wallet,
+  UserCheck,
+  PackageCheck,
   BadgeCheck,
   GraduationCap,
   Inbox,
 } from "lucide-react";
-import { FaWhatsapp } from "react-icons/fa6";
 import useFreelanceWorks from "../../hooks/useFreelance";
-import { WORK_CATEGORIES, formatINR } from "../../utils/freelanceStore";
-import { freelanceHero, onImgError } from "../../assets/freelance";
+import { WORK_CATEGORIES, displayStatus, formatINR, isAssignedTo, isOwner } from "../../utils/freelancer";
+import { onImgError } from "../../assets/freelance";
+import { getUserRole } from "../../utils/role";
 import WorkCard from "../../components/Freelance/WorkCard";
 import "../../components/Freelance/Freelance.css";
+import "../../components/Freelance/FreelancerExtras.css";
 
 const HOW_IT_WORKS = [
-  { Icon: ClipboardList, title: "1. Post your work", text: "Say what you need and your budget, e.g. a Diwali poster for ₹1,000." },
-  { Icon: HandHeart, title: "2. A student takes it", text: "The owner is told on WhatsApp the moment someone takes the work." },
-  { Icon: Wallet, title: "3. Pay safely", text: "Amount is sent to Thozhaa and held until the work is delivered." },
-  { Icon: BadgeCheck, title: "4. Approve & finish", text: "Happy with it? Approve and the amount is released to the student." },
+  { Icon: ClipboardList, title: "1. Work is posted", text: "A vendor posts the work with the amount and the deadline." },
+  { Icon: UserCheck, title: "2. Owner assigns", text: "The owner picks a freelancer from the list of students." },
+  { Icon: PackageCheck, title: "3. Take & deliver", text: "The freelancer takes the work and marks it delivered." },
+  { Icon: BadgeCheck, title: "4. Pay & finish", text: "The owner marks the payment and finishes the work." },
 ];
 
 const Freelance = () => {
-  const works = useFreelanceWorks();
+  const { works, loading, error, reload } = useFreelanceWorks();
   const user = useSelector((s) => s.auth.user);
+  const canPost = getUserRole(user) === "vendor"; // this page is only reachable with the Freelancer type
 
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
-  const [show, setShow] = useState("open");
+  const [show, setShow] = useState("all"); // all | open | mine
 
   const stats = useMemo(() => {
-    const open = works.filter((w) => w.status === "open");
+    const open = works.filter((w) => displayStatus(w) === "open");
     return {
       open: open.length,
-      budget: open.reduce((sum, w) => sum + Number(w.budget), 0),
-      finished: works.filter((w) => w.status === "finished").length,
+      amount: open.reduce((sum, w) => sum + w.amount, 0),
+      finished: works.filter((w) => displayStatus(w) === "finished").length,
     };
   }, [works]);
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
     return works.filter((w) => {
-      if (show === "open" && w.status !== "open") return false;
+      if (show === "open" && displayStatus(w) !== "open") return false;
+      if (show === "mine" && !(isOwner(w, user) || isAssignedTo(w, user))) return false;
       if (category !== "all" && w.category !== category) return false;
       if (!q) return true;
-      return [w.title, w.description, w.brand, w.owner.name].some((t) =>
+      return [w.title, w.description, w.company, w.category].some((t) =>
         String(t || "").toLowerCase().includes(q)
       );
     });
-  }, [works, query, category, show]);
+  }, [works, query, category, show, user]);
 
   return (
     <div className="fl-page">
@@ -64,17 +67,19 @@ const Freelance = () => {
               <GraduationCap size={14} /> Student Entrepreneur
             </span>
             <h1>
-              Post your work. <span>Get it done</span> by talented students.
+              Find work. <span>Get it done</span> and earn.
             </h1>
             <p>
-              Need a poster, a website or a reel? Post it with your budget. Students pick up the
-              work, and every update and payment stays on WhatsApp.
+              Browse the works posted by vendors. When an owner assigns a work to you, take it,
+              deliver it and track every step right here.
             </p>
 
             <div className="fl-hero-actions">
-              <Link to="/freelance/post" className="fl-btn fl-btn-primary">
-                <PlusCircle size={18} /> Post a work
-              </Link>
+              {canPost && (
+                <Link to="/become-vendor" className="fl-btn fl-btn-primary">
+                  <PlusCircle size={18} /> Post a work
+                </Link>
+              )}
               <a href="#fl-works" className="fl-btn fl-btn-ghost">
                 Browse works
               </a>
@@ -86,7 +91,7 @@ const Freelance = () => {
                 <span>Open works</span>
               </div>
               <div>
-                <strong>{formatINR(stats.budget)}</strong>
+                <strong>{formatINR(stats.amount)}</strong>
                 <span>Up for grabs</span>
               </div>
               <div>
@@ -97,7 +102,7 @@ const Freelance = () => {
           </div>
 
           <div className="fl-hero-art" aria-hidden="true">
-            <img src={freelanceHero} alt="" onError={onImgError} />
+            <img src="/assets/free.webp" alt="" onError={onImgError} />
           </div>
         </div>
       </section>
@@ -122,13 +127,11 @@ const Freelance = () => {
         <div className="fl-section-head" id="fl-works">
           <div>
             <h2>Available works</h2>
-            <p>Pick a work that matches your skill and take it.</p>
+            <p>Open a work to see the details and its progress.</p>
           </div>
-          {user && (
-            <Link to="/profile" className="fl-btn fl-btn-outline">
-              My works
-            </Link>
-          )}
+          <Link to="/profile" className="fl-btn fl-btn-outline">
+            My works
+          </Link>
         </div>
 
         <div className="fl-toolbar">
@@ -142,20 +145,20 @@ const Freelance = () => {
             />
           </label>
           <div className="fl-chips" role="group" aria-label="Show">
-            <button
-              type="button"
-              className={`fl-chip ${show === "open" ? "is-active" : ""}`}
-              onClick={() => setShow("open")}
-            >
-              Open
-            </button>
-            <button
-              type="button"
-              className={`fl-chip ${show === "all" ? "is-active" : ""}`}
-              onClick={() => setShow("all")}
-            >
-              All works
-            </button>
+            {[
+              ["all", "All works"],
+              ["open", "Open"],
+              ["mine", "My works"],
+            ].map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                className={`fl-chip ${show === key ? "is-active" : ""}`}
+                onClick={() => setShow(key)}
+              >
+                {label}
+              </button>
+            ))}
           </div>
         </div>
 
@@ -169,24 +172,39 @@ const Freelance = () => {
           </button>
           {WORK_CATEGORIES.map((c) => (
             <button
-              key={c.id}
+              key={c}
               type="button"
-              className={`fl-chip ${category === c.id ? "is-active" : ""}`}
-              onClick={() => setCategory(c.id)}
+              className={`fl-chip ${category === c ? "is-active" : ""}`}
+              onClick={() => setCategory(c)}
             >
-              {c.label}
+              {c}
             </button>
           ))}
         </div>
 
-        {visible.length === 0 ? (
+        {loading ? (
+          <div className="fl-loading">
+            <span className="fl-spinner" /> Loading works…
+          </div>
+        ) : error ? (
+          <div className="fl-empty">
+            <Inbox size={34} />
+            <h3>Couldn't load the works</h3>
+            <p>{error}</p>
+            <button
+              type="button"
+              className="fl-btn fl-btn-primary"
+              style={{ marginTop: 14 }}
+              onClick={() => reload()}
+            >
+              Try again
+            </button>
+          </div>
+        ) : visible.length === 0 ? (
           <div className="fl-empty">
             <Inbox size={34} />
             <h3>No works found</h3>
-            <p>Try another category or search, or be the first to post one.</p>
-            <Link to="/freelance/post" className="fl-btn fl-btn-primary" style={{ marginTop: 14 }}>
-              <PlusCircle size={18} /> Post a work
-            </Link>
+            <p>Try another category or search.</p>
           </div>
         ) : (
           <div className="fl-grid">
@@ -195,21 +213,6 @@ const Freelance = () => {
             ))}
           </div>
         )}
-
-        {/* ---------- WhatsApp note ---------- */}
-        <div className="fl-whatsapp-band">
-          <span className="ico">
-            <FaWhatsapp size={28} />
-          </span>
-          <div>
-            <h3>Updates and payments run on WhatsApp</h3>
-            <p>
-              When a work is taken, delivered, finished or cancelled, you get a ready-written
-              WhatsApp message to send. Payment proof and release are confirmed with Thozhaa on
-              WhatsApp too, so nothing gets lost.
-            </p>
-          </div>
-        </div>
       </div>
     </div>
   );

@@ -15,18 +15,11 @@ import {
   UploadCloud,
   X,
 } from "lucide-react";
-import {
-  register,
-  login,
-  resendOtp,
-  clearAuthError,
-} from "../../redux/slices/authSlice";
+import { register, login, resendOtp, clearAuthError } from "../../redux/slices/authSlice";
 import useVendorTypes from "../../hooks/useVendorTypes";
 import { saveRoleChoice } from "../../utils/role";
 import { joinTypes, splitTypes } from "../../utils/vendorTypes";
-import "../Login/Auth.css";
-import "./Register.css";
-import "./RegisterVendorType.css";
+import "../Login/AuthPro.css";
 
 // list-category?type=vendor returns plain names: ["Home Services", "jobs", ...]
 // (an object like { type: "Home Services" } is also tolerated)
@@ -34,8 +27,7 @@ const typeName = (item) => String(typeof item === "string" ? item : item?.type ?
 
 const isAlreadyVerified = (msg = "") => /already verified/i.test(msg);
 const looksLikeExistingEmail = (payload) =>
-  !!payload?.errors?.email?.length ||
-  /already|exist|taken|registered/i.test(payload?.message || "");
+  !!payload?.errors?.email?.length || /already|exist|taken|registered/i.test(payload?.message || "");
 
 const VISUAL_IMG =
   "https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=900&q=80&auto=format&fit=crop";
@@ -46,32 +38,33 @@ const PERKS = {
     "Get booked by customers near you",
     "Track bookings and ratings in one place",
   ],
-  user: [
-    "Verified local professionals",
-    "Book in just a few taps",
-    "Rate and review every booking",
-  ],
+  user: ["Verified local professionals", "Book in just a few taps", "Rate and review every booking"],
 };
 
-// Left-hand image panel, shared by both screens
+// Left-hand panel, shared by both screens
 const VisualPanel = ({ title, text, perks }) => (
-  <aside className="reg-visual">
-    <img src={VISUAL_IMG} alt="Local service provider" />
-    <div className="reg-visual-copy">
-      <h2>{title}</h2>
-      <p>{text}</p>
-      {perks && (
-        <ul className="reg-perks">
-          {perks.map((p) => (
-            <li key={p}>
-              <span className="reg-perk-tick" aria-hidden="true">
-                <Check size={12} strokeWidth={3} />
-              </span>
-              {p}
-            </li>
-          ))}
-        </ul>
-      )}
+  <aside className="ap-visual">
+    <img src={VISUAL_IMG} alt="" />
+    <div className="ap-visual-inner">
+      <span className="ap-brand">
+        <i>T</i> Thozhaa
+      </span>
+      <div>
+        <h2>{title}</h2>
+        <p>{text}</p>
+        {perks && (
+          <ul className="ap-perks">
+            {perks.map((p) => (
+              <li key={p}>
+                <span className="ap-tick" aria-hidden="true">
+                  <Check size={12} strokeWidth={3} />
+                </span>
+                {p}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </div>
   </aside>
 );
@@ -92,6 +85,7 @@ const Register = () => {
   const [mode, setMode] = useState("register");
   const [role, setRole] = useState(initialRole === "vendor" ? "vendor" : "user");
   const [selectedTypes, setSelectedTypes] = useState(initialTypes); // multi-select
+  const [isFreelancer, setIsFreelancer] = useState(false); // customer ticks "I am a freelancer"
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -126,8 +120,7 @@ const Register = () => {
     if (user) navigate("/profile");
   }, [user, navigate]);
 
-  const handleChange = (e) =>
-    setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
+  const handleChange = (e) => setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
 
   const fieldError = (name) => fieldErrors?.[name]?.[0];
 
@@ -149,10 +142,12 @@ const Register = () => {
 
     const fd = new FormData();
     fd.append("role", role);
-    // customers send type = "user"; vendors send the selected types as an ARRAY:
+    // customers send type = ["user"] (+ "Freelancer" when they tick the freelancer box);
+    // vendors send the selected types as an ARRAY:
     //   type[] = Home Services
-    //   type[] = Sports & Fitness
-    const typesToSend = role === "vendor" ? selectedTypes : ["user"];
+    //   type[] = Freelancer
+    const typesToSend =
+      role === "vendor" ? selectedTypes : isFreelancer ? ["user", "Freelancer"] : ["user"];
     typesToSend.forEach((t) => fd.append("type[]", t));
     Object.entries(form).forEach(([k, v]) => v && fd.append(k, v));
     if (image) fd.append("profile_image", image);
@@ -184,69 +179,74 @@ const Register = () => {
     dispatch(login({ email: form.email, password: loginPassword }));
   };
 
+  const PasswordToggle = (
+    <button
+      type="button"
+      className="ap-eye"
+      onClick={() => setShowPw((v) => !v)}
+      aria-label={showPw ? "Hide password" : "Show password"}
+    >
+      {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
+    </button>
+  );
+
   /* ---------------- Email already verified → password only ---------------- */
   if (mode === "verified") {
     return (
-      <div className="section auth-page reg-page">
-        <div className="container auth-container reg-container">
+      <div className="ap-page">
+        <div className="ap-shell">
           <VisualPanel
             title="Welcome back to Thozhaa"
             text="Your email is already verified. Just enter your password."
           />
 
-          <form className="auth-card reg-card" onSubmit={handleLogin}>
-            <header className="reg-head">
-              <span className="reg-eyebrow">
+          <form className="ap-card" onSubmit={handleLogin}>
+            <header className="ap-head">
+              <span className="ap-eyebrow">
                 <LogIn size={13} /> Login
               </span>
               <h1>You already have an account</h1>
-              <p className="reg-sub">This email is already registered and verified.</p>
+              <p className="ap-sub">This email is already registered and verified.</p>
             </header>
 
-            <div className="reg-grid">
-              <label className="reg-field reg-full">
-                <span className="reg-label">Email</span>
-                <div className="auth-input">
-                  <Mail size={16} />
-                  <input type="email" value={form.email} readOnly disabled />
-                </div>
-              </label>
+            <label className="ap-field">
+              <span className="ap-label">Email</span>
+              <div className="ap-input">
+                <Mail size={16} />
+                <input type="email" value={form.email} readOnly disabled />
+              </div>
+            </label>
 
-              <label className="reg-field reg-full">
-                <span className="reg-label">Password</span>
-                <div className="auth-input">
-                  <Lock size={16} />
-                  <input
-                    type={showPw ? "text" : "password"}
-                    required
-                    autoFocus
-                    value={loginPassword}
-                    onChange={(e) => setLoginPassword(e.target.value)}
-                    placeholder="••••••••"
-                  />
-                  <button
-                    type="button"
-                    className="reg-eye"
-                    onClick={() => setShowPw((v) => !v)}
-                    aria-label={showPw ? "Hide password" : "Show password"}
-                  >
-                    {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
-                  </button>
-                </div>
-              </label>
-            </div>
+            <label className="ap-field">
+              <span className="ap-label">Password</span>
+              <div className="ap-input">
+                <Lock size={16} />
+                <input
+                  type={showPw ? "text" : "password"}
+                  required
+                  autoFocus
+                  value={loginPassword}
+                  onChange={(e) => setLoginPassword(e.target.value)}
+                  placeholder="••••••••"
+                />
+                {PasswordToggle}
+              </div>
+            </label>
 
-            {error && <p className="bv-error reg-alert">{error}</p>}
+            {error && (
+              <p className="ap-alert" role="alert">
+                {error}
+              </p>
+            )}
 
-            <button type="submit" className="reg-submit" disabled={loading}>
+            <button type="submit" className="ap-submit" disabled={loading}>
               {loading ? "Signing in..." : "Login"}
             </button>
 
-            <p className="reg-switch">
+            <p className="ap-switch">
               Not you?{" "}
               <button
                 type="button"
-                className="reg-link-btn"
                 onClick={() => {
                   dispatch(clearAuthError());
                   setMode("register");
@@ -263,10 +263,11 @@ const Register = () => {
 
   /* ---------------- Normal registration form ---------------- */
   const isVendor = role === "vendor";
+  const typeError = fieldError("type") || fieldError("type.0");
 
   return (
-    <div className="section auth-page reg-page">
-      <div className="container auth-container reg-container">
+    <div className="ap-page">
+      <div className="ap-shell is-wide">
         <VisualPanel
           title={isVendor ? "Grow your business on Thozhaa" : "Join Thozhaa"}
           text={
@@ -277,20 +278,20 @@ const Register = () => {
           perks={isVendor ? PERKS.vendor : PERKS.user}
         />
 
-        <form className="auth-card reg-card" onSubmit={handleRegister}>
-          <header className="reg-head">
-            <span className="reg-eyebrow">
+        <form className="ap-card" onSubmit={handleRegister}>
+          <header className="ap-head">
+            <span className="ap-eyebrow">
               <UserPlus size={13} /> Register
             </span>
             <h1>Create your account</h1>
-            <p className="reg-sub">
+            <p className="ap-sub">
               {isVendor
                 ? "Tell us about your business to start getting booked."
                 : "It only takes a minute to get started."}
             </p>
           </header>
 
-          <div className="reg-role-toggle" role="group" aria-label="Account type">
+          <div className="ap-seg" role="group" aria-label="Account type">
             <button type="button" className={role === "user" ? "is-active" : ""} onClick={() => setRole("user")}>
               Customer
             </button>
@@ -299,35 +300,43 @@ const Register = () => {
             </button>
           </div>
 
+          {!isVendor && (
+            <div className="ap-types" role="group" aria-label="Freelancer">
+              <label className={`ap-type ${isFreelancer ? "is-active" : ""}`}>
+                <input type="checkbox" checked={isFreelancer} onChange={() => setIsFreelancer((v) => !v)} />
+                <span className="ap-box" aria-hidden="true">
+                  {isFreelancer && <Check size={12} strokeWidth={3} />}
+                </span>
+                <span>
+                  I am a freelancer
+                  <small>Take freelance work as a student entrepreneur</small>
+                </span>
+              </label>
+              {typeError && <span className="ap-err">{typeError}</span>}
+            </div>
+          )}
+
           {isVendor && (
-            <div className="reg-vt" role="group" aria-label="Vendor types">
-              <span className="reg-vt-title">
+            <div className="ap-types" role="group" aria-label="Vendor types">
+              <span className="ap-label">
                 Vendor type <small>(select one or more)</small>
               </span>
 
-              {typesLoading && <span className="reg-vt-note">Loading types…</span>}
-              {typesError && <span className="bv-error">{typesError}</span>}
-              {(fieldError("type") || fieldError("type.0")) && (
-                <span className="bv-error">{fieldError("type") || fieldError("type.0")}</span>
-              )}
+              {typesLoading && <span className="ap-note">Loading types…</span>}
+              {typesError && <span className="ap-err">{typesError}</span>}
+              {typeError && <span className="ap-err">{typeError}</span>}
 
-              <div className="reg-vt-list">
+              <div className="ap-type-list">
                 {types.map((item) => {
                   const name = typeName(item);
                   const active = selectedTypes.includes(name);
                   return (
-                    <label key={name} className={`reg-vt-item ${active ? "is-active" : ""}`}>
-                      <input
-                        type="checkbox"
-                        checked={active}
-                        onChange={() => toggleType(name)}
-                      />
-                      <span className="reg-vt-box" aria-hidden="true">
+                    <label key={name} className={`ap-type ${active ? "is-active" : ""}`}>
+                      <input type="checkbox" checked={active} onChange={() => toggleType(name)} />
+                      <span className="ap-box" aria-hidden="true">
                         {active && <Check size={12} strokeWidth={3} />}
                       </span>
-                      <span className="reg-vt-text">
-                        <strong>{name}</strong>
-                      </span>
+                      <span>{name}</span>
                     </label>
                   );
                 })}
@@ -335,19 +344,20 @@ const Register = () => {
             </div>
           )}
 
-          <div className="reg-grid">
-            <label className="reg-field">
-              <span className="reg-label">Full name</span>
-              <div className="auth-input">
+          <p className="ap-section">Your details</p>
+          <div className="ap-grid">
+            <label className="ap-field">
+              <span className="ap-label">Full name</span>
+              <div className={`ap-input ${fieldError("name") ? "has-error" : ""}`}>
                 <User size={16} />
                 <input name="name" required value={form.name} onChange={handleChange} placeholder="Your name" />
               </div>
-              {fieldError("name") && <span className="bv-error">{fieldError("name")}</span>}
+              {fieldError("name") && <span className="ap-err">{fieldError("name")}</span>}
             </label>
 
-            <label className="reg-field">
-              <span className="reg-label">Mobile number</span>
-              <div className="auth-input">
+            <label className="ap-field">
+              <span className="ap-label">Mobile number</span>
+              <div className={`ap-input ${fieldError("mobile_number") ? "has-error" : ""}`}>
                 <Phone size={16} />
                 <input
                   name="mobile_number"
@@ -360,31 +370,41 @@ const Register = () => {
                   placeholder="10-digit number"
                 />
               </div>
-              {fieldError("mobile_number") && <span className="bv-error">{fieldError("mobile_number")}</span>}
+              {fieldError("mobile_number") && <span className="ap-err">{fieldError("mobile_number")}</span>}
             </label>
 
-            <label className="reg-field">
-              <span className="reg-label">Email</span>
-              <div className="auth-input">
+            <label className="ap-field">
+              <span className="ap-label">Email</span>
+              <div className={`ap-input ${fieldError("email") ? "has-error" : ""}`}>
                 <Mail size={16} />
-                <input type="email" name="email" required value={form.email} onChange={handleChange} placeholder="you@example.com" />
+                <input
+                  type="email"
+                  name="email"
+                  required
+                  value={form.email}
+                  onChange={handleChange}
+                  placeholder="you@example.com"
+                />
               </div>
-              {fieldError("email") && <span className="bv-error">{fieldError("email")}</span>}
+              {fieldError("email") && <span className="ap-err">{fieldError("email")}</span>}
             </label>
 
-            <label className="reg-field">
-              <span className="reg-label">
+            <label className="ap-field">
+              <span className="ap-label">
                 Location <small>(optional)</small>
               </span>
-              <div className="auth-input">
+              <div className="ap-input">
                 <MapPin size={16} />
                 <input name="location" value={form.location} onChange={handleChange} placeholder="City or area" />
               </div>
             </label>
+          </div>
 
-            <label className="reg-field">
-              <span className="reg-label">Password</span>
-              <div className="auth-input">
+          <p className="ap-section">Password</p>
+          <div className="ap-grid">
+            <label className="ap-field">
+              <span className="ap-label">Password</span>
+              <div className={`ap-input ${fieldError("password") ? "has-error" : ""}`}>
                 <Lock size={16} />
                 <input
                   type={showPw ? "text" : "password"}
@@ -395,21 +415,14 @@ const Register = () => {
                   onChange={handleChange}
                   placeholder="Min. 8 characters"
                 />
-                <button
-                  type="button"
-                  className="reg-eye"
-                  onClick={() => setShowPw((v) => !v)}
-                  aria-label={showPw ? "Hide password" : "Show password"}
-                >
-                  {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
-                </button>
+                {PasswordToggle}
               </div>
-              {fieldError("password") && <span className="bv-error">{fieldError("password")}</span>}
+              {fieldError("password") && <span className="ap-err">{fieldError("password")}</span>}
             </label>
 
-            <label className="reg-field">
-              <span className="reg-label">Confirm password</span>
-              <div className="auth-input">
+            <label className="ap-field">
+              <span className="ap-label">Confirm password</span>
+              <div className="ap-input">
                 <Lock size={16} />
                 <input
                   type={showPw ? "text" : "password"}
@@ -421,38 +434,40 @@ const Register = () => {
                 />
               </div>
             </label>
-
-            <div className="reg-field reg-full">
-              <span className="reg-label">
-                Profile image <small>(optional, JPG/PNG up to 2 MB)</small>
-              </span>
-              <label className={`reg-drop ${image ? "has-file" : ""}`}>
-                <input
-                  type="file"
-                  accept="image/png,image/jpeg"
-                  onChange={(e) => setImage(e.target.files?.[0] || null)}
-                />
-                <UploadCloud size={20} />
-                <span className="reg-drop-text">
-                  {image ? image.name : "Click to upload a photo"}
-                </span>
-              </label>
-              {image && (
-                <button type="button" className="reg-drop-clear" onClick={() => setImage(null)}>
-                  <X size={13} /> Remove photo
-                </button>
-              )}
-              {fieldError("profile_image") && <span className="bv-error">{fieldError("profile_image")}</span>}
-            </div>
           </div>
 
-          {(localError || error) && <p className="bv-error reg-alert">{localError || error}</p>}
+          <div className="ap-field">
+            <span className="ap-label">
+              Profile image <small>(optional, JPG/PNG up to 2 MB)</small>
+            </span>
+            <label className={`ap-drop ${image ? "has-file" : ""}`}>
+              <input
+                type="file"
+                accept="image/png,image/jpeg"
+                onChange={(e) => setImage(e.target.files?.[0] || null)}
+              />
+              <UploadCloud size={18} />
+              <span>{image ? image.name : "Click to upload a photo"}</span>
+            </label>
+            {image && (
+              <button type="button" className="ap-link-btn" onClick={() => setImage(null)}>
+                <X size={13} /> Remove photo
+              </button>
+            )}
+            {fieldError("profile_image") && <span className="ap-err">{fieldError("profile_image")}</span>}
+          </div>
 
-          <button type="submit" className="reg-submit" disabled={loading}>
+          {(localError || error) && (
+            <p className="ap-alert" role="alert">
+              {localError || error}
+            </p>
+          )}
+
+          <button type="submit" className="ap-submit" disabled={loading}>
             {loading ? "Please wait..." : isVendor ? "Register as vendor" : "Create account"}
           </button>
 
-          <p className="reg-switch">
+          <p className="ap-switch">
             Already have an account? <Link to="/login">Login</Link>
           </p>
         </form>

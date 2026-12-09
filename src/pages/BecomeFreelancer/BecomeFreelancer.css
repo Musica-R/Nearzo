@@ -1,0 +1,271 @@
+/* Update your profile as a freelancer. Everything is prefixed bf- */
+.bf-page {
+  background: #f7f8fb;
+  padding: 28px 16px 64px;
+  font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: #14213d;
+}
+.bf-page *,
+.bf-page *::before,
+.bf-page *::after {
+  box-sizing: border-box;
+}
+.bf-wrap {
+  max-width: 1080px;
+  margin: 0 auto;
+}
+.bf-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 16px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #667085;
+  text-decoration: none;
+}
+.bf-back:hover {
+  color: #e85a2a;
+}
+.bf-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: 28px;
+  align-items: start;
+}
+
+/* left */
+.bf-side {
+  padding: 34px 30px;
+  border-radius: 22px;
+  color: #fff;
+  background: linear-gradient(150deg, #14213d 0%, #1f2f55 62%, #2b3f6e 100%);
+}
+.bf-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  background: rgba(255, 107, 53, 0.18);
+  color: #ffb596;
+}
+.bf-side h1 {
+  margin: 16px 0 10px;
+  font-size: clamp(1.6rem, 3vw, 2.1rem);
+  line-height: 1.2;
+  color: #fff;
+}
+.bf-side > p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.8);
+}
+.bf-perks {
+  list-style: none;
+  margin: 26px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 16px;
+}
+.bf-perks li {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+.bf-perk-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffb596;
+}
+.bf-perks strong {
+  display: block;
+  font-size: 15px;
+}
+.bf-perks li span:last-child {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+/* right */
+.bf-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 30px;
+  background: #fff;
+  border: 1px solid #e4e8f0;
+  border-radius: 22px;
+  box-shadow: 0 18px 44px rgba(20, 33, 61, 0.08);
+}
+.bf-card h2 {
+  margin: 0;
+  font-size: 1.35rem;
+}
+.bf-sub {
+  margin: -8px 0 4px;
+  font-size: 13px;
+  color: #667085;
+}
+.bf-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.bf-field small {
+  font-weight: 500;
+  color: #98a2b3;
+}
+.bf-input {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  height: 46px;
+  border: 1.5px solid #e4e8f0;
+  border-radius: 12px;
+  color: #98a2b3;
+  background: #fff;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.bf-input:focus-within {
+  border-color: #ff6b35;
+  box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.18);
+}
+.bf-input input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  color: #14213d;
+  background: transparent;
+}
+.bf-drop {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1.5px dashed #ffb596;
+  border-radius: 12px;
+  color: #e85a2a;
+  font-size: 13px;
+  cursor: pointer;
+  background: #fff8f4;
+}
+.bf-drop.has-file {
+  border-style: solid;
+  background: #fff1ea;
+}
+.bf-drop input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.bf-drop b {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bf-clear {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 12px;
+  font-weight: 600;
+  color: #667085;
+  cursor: pointer;
+}
+.bf-agree {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.bf-agree input {
+  margin-top: 3px;
+  accent-color: #ff6b35;
+}
+.bf-agree span {
+  display: inline-flex;
+  gap: 6px;
+  align-items: flex-start;
+  line-height: 1.45;
+}
+.bf-agree svg {
+  flex: none;
+  margin-top: 2px;
+  color: #22b07d;
+}
+.bf-err {
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 500;
+  color: #e0525f;
+}
+.bf-alert {
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #b42318;
+  background: #fef3f2;
+  border: 1px solid #fecdca;
+}
+.bf-submit {
+  height: 48px;
+  border: 0;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  color: #fff;
+  background: #ff6b35;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.15s;
+}
+.bf-submit:hover:not(:disabled) {
+  background: #e85a2a;
+  transform: translateY(-1px);
+}
+.bf-submit:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+@media (max-width: 860px) {
+  .bf-grid {
+    grid-template-columns: 1fr;
+  }
+  .bf-side {
+    padding: 26px 22px;
+  }
+  .bf-card {
+    padding: 22px 18px;
+  }
+}

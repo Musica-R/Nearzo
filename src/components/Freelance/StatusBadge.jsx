@@ -1,8 +1,7 @@
-import { STATUS, displayStatus } from "../../utils/freelanceStore";
+import { STATUS, displayStatus } from "../../utils/freelancer";
 
 const StatusBadge = ({ work }) => {
-  const key = displayStatus(work);
-  const meta = STATUS[key] || STATUS.open;
+  const meta = STATUS[displayStatus(work)] || STATUS.open;
   return (
     <span className={`fl-status fl-status-${meta.tone}`}>
       <i aria-hidden="true" />

@@ -1,78 +1,67 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useSelector } from "react-redux";
-import {
-  Briefcase,
-  ChevronRight,
-  PlusCircle,
-  Inbox,
-  Wallet,
-  CheckCircle2,
-  PackageCheck,
-  XCircle,
-  Undo2,
-  BellRing,
-} from "lucide-react";
-import { FaWhatsapp } from "react-icons/fa6";
+import { Briefcase, ChevronRight, PlusCircle, Inbox, BellRing, CheckCircle2, PackageCheck, Wallet, UserCheck } from "lucide-react";
 import useFreelanceWorks from "../../hooks/useFreelance";
-import {
-  PAYMENT,
-  approveWork,
-  cancelWork,
-  deliverWork,
-  displayStatus,
-  formatINR,
-  markPaid,
-  payoutFor,
-  withdrawWork,
-  worksPostedBy,
-  worksTakenBy,
-} from "../../utils/freelanceStore";
-import { buildNotice, chatLink } from "../../utils/freelanceWhatsApp";
+import { updateAssignmentStatus } from "../../api/freelancerApi";
+import { apiMessage, displayStatus, formatINR, isAssignedTo, isOwner } from "../../utils/freelancer";
+import { getUserRole } from "../../utils/role";
 import WorkLogo from "../Freelance/WorkLogo";
 import StatusBadge from "../Freelance/StatusBadge";
-import NotifyModal from "../Freelance/NotifyModal";
 import "../Freelance/Freelance.css";
+import "../Freelance/FreelancerExtras.css";
 import "./MyFreelanceWork.css";
 
-const day = (iso) =>
-  new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+const day = (d) =>
+  d ? new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "-";
 
-// A short "what should I do next" line for each row.
-const nextStep = (work, role) => {
-  const s = displayStatus(work);
-  if (role === "posted") {
-    if (s === "open") return "Waiting for a student to take it";
-    if (s === "in_progress") return work.payment === "unpaid" ? "Pay Thozhaa to start safely" : "Student is working";
-    if (s === "delivered") return work.payment === "unpaid" ? "Mark payment, then approve" : "Review and approve";
-    if (s === "finished") return "Completed";
-    return "Cancelled";
+/**
+ * The next thing THIS person can do on a work (one switch of the 4).
+ * Freelancer: taken, then delivered.   Owner: assign, then paid, then finished.
+ */
+const nextAction = (w, tab) => {
+  const a = w.assignment;
+  if (tab === "posted") {
+    if (!a) return { kind: "assign", label: "Assign freelancer" };
+    // the owner pays only after the freelancer has accepted
+    if (!a.taken) return null;
+    if (!a.paid) return { kind: "flag", field: "paid", label: "Mark paid", Icon: Wallet };
+    if (a.delivered && !a.finished) return { kind: "flag", field: "finished", label: "Mark finished", Icon: CheckCircle2 };
+    return null;
   }
-  if (s === "in_progress") return work.payment === "unpaid" ? "Working · owner has not paid yet" : "Payment held · deliver before the deadline";
-  if (s === "delivered") return "Waiting for owner approval";
-  if (s === "finished") return `${formatINR(payoutFor(work.budget).payout)} earned`;
-  return "Cancelled by owner";
+  if (!a) return null;
+  if (!a.taken) return { kind: "flag", field: "taken", label: "Accept work", Icon: UserCheck };
+  if (!a.delivered) return { kind: "flag", field: "delivered", label: "Mark delivered", Icon: PackageCheck };
+  return null;
 };
 
-const needsAttention = (work, role) => {
-  const s = displayStatus(work);
-  if (role === "posted") return s === "delivered" || (s === "in_progress" && work.payment === "unpaid");
-  return s === "in_progress";
+const nextStep = (w, tab) => {
+  const a = w.assignment;
+  if (tab === "posted") {
+    if (!a) return "Assign a freelancer";
+    if (!a.taken) return `Waiting for ${a.freelancer?.name || "the freelancer"} to accept`;
+    if (!a.paid) return "Mark the payment";
+    if (!a.delivered) return "Freelancer is working";
+    if (!a.finished) return "Delivered · review and finish";
+    return "Completed";
+  }
+  if (!a) return "";
+  if (!a.taken) return "Assigned to you · accept the work";
+  if (!a.delivered) return a.paid ? "Paid · deliver before the deadline" : "Working · owner has not paid yet";
+  if (!a.finished) return "Waiting for the owner to finish";
+  return `${formatINR(w.amount)} earned`;
 };
 
-// Small 4-dot progress line shown on every row: Taken > Paid > Delivered > Finished
+// Small progress line on every row: Taken > Paid > Delivered > Finished
 const MiniFlow = ({ work }) => {
-  const taken = !!work.freelancer || work.status === "finished";
-  const paid = work.payment === "held" || work.payment === "released";
-  const delivered = !!work.deliveredAt || work.status === "finished";
-  const finished = work.status === "finished";
+  const a = work.assignment;
+  if (!a) return null;
   const steps = [
-    ["Taken", taken],
-    ["Paid", paid],
-    ["Delivered", delivered],
-    ["Finished", finished],
+    ["Taken", a.taken],
+    ["Paid", a.paid],
+    ["Delivered", a.delivered],
+    ["Finished", a.finished],
   ];
-  if (work.status === "cancelled") return null;
   return (
     <ol className="mf-flow" aria-label="Progress">
       {steps.map(([label, done]) => (
@@ -87,118 +76,39 @@ const MiniFlow = ({ work }) => {
 
 const MyFreelanceWork = ({ title = "My Freelance Work" }) => {
   const user = useSelector((s) => s.auth.user);
-  const works = useFreelanceWorks();
-  const [tab, setTab] = useState("posted");
-  const [notice, setNotice] = useState(null);
+  const { works, loading, error: loadError, reload, updateWork } = useFreelanceWorks();
+  const isVendor = getUserRole(user) === "vendor";
+
+  const [tab, setTab] = useState(isVendor ? "posted" : "assigned");
+  const [busy, setBusy] = useState("");
   const [error, setError] = useState({ id: null, text: "" });
-  const [confirm, setConfirm] = useState(null); // { id, kind: "cancel" | "withdraw" }
-  const [reason, setReason] = useState("");
 
-  const posted = useMemo(() => worksPostedBy(works, user), [works, user]);
-  const taken = useMemo(() => worksTakenBy(works, user), [works, user]);
+  const posted = useMemo(() => works.filter((w) => isOwner(w, user)), [works, user]);
+  const assigned = useMemo(() => works.filter((w) => isAssignedTo(w, user)), [works, user]);
 
-  const earned = taken
-    .filter((w) => w.status === "finished")
-    .reduce((sum, w) => sum + payoutFor(w.budget).payout, 0);
-  const active = [...posted, ...taken].filter((w) => w.status === "in_progress").length;
-  const attnPosted = posted.filter((w) => needsAttention(w, "posted")).length;
-  const attnTaken = taken.filter((w) => needsAttention(w, "taken")).length;
+  const earned = assigned.filter((w) => w.assignment?.finished).reduce((sum, w) => sum + w.amount, 0);
+  const active = [...posted, ...assigned].filter((w) => ["assigned", "in_progress"].includes(displayStatus(w))).length;
 
-  const list = tab === "posted" ? posted : taken;
-  const sorted = [...list].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  const list = tab === "posted" ? posted : assigned;
+  const attn = (w) => !!nextAction(w, tab);
+  const attnPosted = posted.filter((w) => !!nextAction(w, "posted")).length;
+  const attnAssigned = assigned.filter((w) => !!nextAction(w, "assigned")).length;
 
-  // Run a store action from the profile, then show the WhatsApp popup for that step.
-  const run = (work, fn, event) => {
+  const run = async (w, action) => {
     setError({ id: null, text: "" });
+    if (w.assignment?.id == null) {
+      setError({ id: w.id, text: "This assignment has no id yet. Please refresh the page." });
+      return;
+    }
+    setBusy(`${w.id}:${action.field}`);
     try {
-      const updated = fn();
-      setConfirm(null);
-      setReason("");
-      setNotice(buildNotice(event, updated));
+      await updateAssignmentStatus({ assignment_id: w.assignment.id, field: action.field, value: 1 });
+      updateWork(w.id, (cur) => ({ ...cur, assignment: { ...cur.assignment, [action.field]: true } }));
     } catch (err) {
-      setError({ id: work.id, text: err.message || "Something went wrong. Please try again." });
+      setError({ id: w.id, text: apiMessage(err) });
+    } finally {
+      setBusy("");
     }
-  };
-
-  const renderActions = (w) => {
-    const s = displayStatus(w);
-    const closed = s === "finished" || s === "cancelled";
-    const delivered = !!w.deliveredAt;
-    const other = tab === "posted" ? w.freelancer : w.owner;
-    const chatHref = other && !closed ? chatLink(other, w, user.name) : null;
-
-    /* ---------- Poster: verify payment + finish ---------- */
-    if (tab === "posted") {
-      if (s === "open" || s === "in_progress" || s === "delivered") {
-        return (
-          <>
-            {w.status === "in_progress" && w.payment === "unpaid" && (
-              <button type="button" className="fl-btn fl-btn-primary mf-btn"
-                onClick={() => run(w, () => markPaid(w.id, user), "paid")}>
-                <Wallet size={15} /> I have paid {formatINR(w.budget)}
-              </button>
-            )}
-            {delivered && (
-              <button type="button" className="fl-btn fl-btn-primary mf-btn"
-                disabled={w.payment === "unpaid"}
-                title={w.payment === "unpaid" ? "Mark the payment first" : undefined}
-                onClick={() => run(w, () => approveWork(w.id, user), "finished")}>
-                <CheckCircle2 size={15} /> Approve &amp; finish
-              </button>
-            )}
-            {chatHref && (
-              <a className="fl-btn fl-btn-wa mf-btn" href={chatHref} target="_blank" rel="noopener noreferrer">
-                <FaWhatsapp size={15} /> Chat
-              </a>
-            )}
-            <button type="button" className="fl-btn fl-btn-danger mf-btn"
-              onClick={() => setConfirm({ id: w.id, kind: "cancel" })}>
-              <XCircle size={15} /> Cancel
-            </button>
-          </>
-        );
-      }
-    }
-
-    /* ---------- Taker: deliver / withdraw ---------- */
-    if (tab === "taken" && s === "in_progress") {
-      return (
-        <>
-          <button type="button" className="fl-btn fl-btn-primary mf-btn"
-            onClick={() => run(w, () => deliverWork(w.id, user), "delivered")}>
-            <PackageCheck size={15} /> Mark as delivered
-          </button>
-          {chatHref && (
-            <a className="fl-btn fl-btn-wa mf-btn" href={chatHref} target="_blank" rel="noopener noreferrer">
-              <FaWhatsapp size={15} /> Chat
-            </a>
-          )}
-          <button type="button" className="fl-btn fl-btn-danger mf-btn"
-            onClick={() => setConfirm({ id: w.id, kind: "withdraw" })}>
-            <Undo2 size={15} /> Withdraw
-          </button>
-        </>
-      );
-    }
-
-    if (tab === "taken" && s === "delivered" && chatHref) {
-      return (
-        <a className="fl-btn fl-btn-wa mf-btn" href={chatHref} target="_blank" rel="noopener noreferrer">
-          <FaWhatsapp size={15} /> Chat with {w.owner.name}
-        </a>
-      );
-    }
-
-    // closed rows: re-open the WhatsApp message (release / refund)
-    if (tab === "posted" && (s === "finished" || (s === "cancelled" && w.payment === "refund"))) {
-      return (
-        <button type="button" className="fl-btn fl-btn-outline mf-btn"
-          onClick={() => setNotice(buildNotice(s === "finished" ? "finished" : "cancelled", w))}>
-          <FaWhatsapp size={15} /> {s === "finished" ? "Release message" : "Refund message"}
-        </button>
-      );
-    }
-    return null;
   };
 
   return (
@@ -207,19 +117,27 @@ const MyFreelanceWork = ({ title = "My Freelance Work" }) => {
         <h3>
           <Briefcase size={18} /> {title}
         </h3>
-        <Link to="/freelance/post" className="mf-post">
-          <PlusCircle size={15} /> Post a work
-        </Link>
+        {isVendor ? (
+          <Link to="/become-vendor" className="mf-post">
+            <PlusCircle size={15} /> Post a work
+          </Link>
+        ) : (
+          <Link to="/freelance" className="mf-post">
+            Browse works
+          </Link>
+        )}
       </div>
 
-      <div className="mf-stats">
+      <div className="mf-stats" style={!isVendor ? { gridTemplateColumns: "repeat(3, 1fr)" } : undefined}>
+        {isVendor && (
+          <div>
+            <strong>{posted.length}</strong>
+            <span>Posted</span>
+          </div>
+        )}
         <div>
-          <strong>{posted.length}</strong>
-          <span>Posted</span>
-        </div>
-        <div>
-          <strong>{taken.length}</strong>
-          <span>Taken</span>
+          <strong>{assigned.length}</strong>
+          <span>Assigned to me</span>
         </div>
         <div>
           <strong>{active}</strong>
@@ -231,52 +149,63 @@ const MyFreelanceWork = ({ title = "My Freelance Work" }) => {
         </div>
       </div>
 
-      <div className="mf-tabs" role="tablist">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "posted"}
-          className={tab === "posted" ? "is-active" : ""}
-          onClick={() => setTab("posted")}
-        >
-          Posted by me <b>{posted.length}</b>
-          {attnPosted > 0 && <em className="mf-dot" title="Needs your action">{attnPosted}</em>}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "taken"}
-          className={tab === "taken" ? "is-active" : ""}
-          onClick={() => setTab("taken")}
-        >
-          Taken by me <b>{taken.length}</b>
-          {attnTaken > 0 && <em className="mf-dot" title="Needs your action">{attnTaken}</em>}
-        </button>
-      </div>
+      {isVendor && (
+        <div className="mf-tabs" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "posted"}
+            className={tab === "posted" ? "is-active" : ""}
+            onClick={() => setTab("posted")}
+          >
+            Posted by me <b>{posted.length}</b>
+            {attnPosted > 0 && <em className="mf-dot" title="Needs your action">{attnPosted}</em>}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "assigned"}
+            className={tab === "assigned" ? "is-active" : ""}
+            onClick={() => setTab("assigned")}
+          >
+            Assigned to me <b>{assigned.length}</b>
+            {attnAssigned > 0 && <em className="mf-dot" title="Needs your action">{attnAssigned}</em>}
+          </button>
+        </div>
+      )}
 
-      {sorted.length === 0 ? (
+      {loading ? (
+        <div className="fl-loading">
+          <span className="fl-spinner" /> Loading…
+        </div>
+      ) : loadError ? (
+        <div className="mf-empty">
+          <Inbox size={30} />
+          <p>{loadError}</p>
+          <button type="button" className="fl-btn fl-btn-primary" onClick={() => reload()}>
+            Try again
+          </button>
+        </div>
+      ) : list.length === 0 ? (
         <div className="mf-empty">
           <Inbox size={30} />
           <p>
             {tab === "posted"
               ? "You haven't posted any work yet."
-              : "You haven't taken any work yet."}
+              : "No work has been assigned to you yet."}
           </p>
-          <Link
-            to={tab === "posted" ? "/freelance/post" : "/freelance"}
-            className="fl-btn fl-btn-primary"
-          >
+          <Link to={tab === "posted" ? "/become-vendor" : "/freelance"} className="fl-btn fl-btn-primary">
             {tab === "posted" ? "Post a work" : "Browse works"}
           </Link>
         </div>
       ) : (
         <ul className="mf-list">
-          {sorted.map((w) => {
-            const actions = renderActions(w);
-            const confirming = confirm?.id === w.id ? confirm.kind : null;
-            const attn = needsAttention(w, tab);
+          {list.map((w) => {
+            const action = nextAction(w, tab);
+            const needs = attn(w);
+            const other = tab === "posted" ? w.assignment?.freelancer?.name : null;
             return (
-              <li key={w.id} className={`mf-item ${attn ? "is-attn" : ""}`}>
+              <li key={w.id} className={`mf-item ${needs ? "is-attn" : ""}`}>
                 <Link to={`/freelance/${w.id}`} className="mf-main">
                   <WorkLogo work={w} size={46} />
                   <div className="mf-info">
@@ -286,58 +215,44 @@ const MyFreelanceWork = ({ title = "My Freelance Work" }) => {
                     </div>
                     <span className="mf-meta">
                       {tab === "posted"
-                        ? w.freelancer
-                          ? `Taken by ${w.freelancer.name}`
-                          : "Not taken yet"
-                        : `Owner: ${w.owner.name}`}
+                        ? other
+                          ? `Assigned to ${other}`
+                          : "Not assigned yet"
+                        : `Owner: ${w.ownerName || w.company || "Work owner"}`}
                       {" · "}
                       {day(w.createdAt)}
                     </span>
                     <span className="mf-next">
-                      {attn && <BellRing size={12} />} {nextStep(w, tab)}
+                      {needs && <BellRing size={12} />} {nextStep(w, tab)}
                     </span>
                   </div>
                   <div className="mf-amount">
-                    <strong>{formatINR(w.budget)}</strong>
-                    <small className={`mf-pay mf-pay-${w.payment}`}>{PAYMENT[w.payment]}</small>
+                    <strong>{formatINR(w.amount)}</strong>
+                    <small className={`mf-pay mf-pay-${w.assignment?.paid ? "released" : "unpaid"}`}>
+                      {w.assignment?.paid ? "Paid" : "Not paid yet"}
+                    </small>
                     <ChevronRight size={16} />
                   </div>
                 </Link>
 
                 <MiniFlow work={w} />
 
-                {actions && !confirming && <div className="mf-actions">{actions}</div>}
-
-                {confirming && (
-                  <div className="fl-confirm mf-confirm">
-                    <p>
-                      {confirming === "cancel"
-                        ? "Cancel this work? The other person will be told on WhatsApp."
-                        : "Leave this work? It becomes open for other students."}
-                    </p>
-                    {confirming === "cancel" && (
-                      <textarea
-                        placeholder="Reason (optional)"
-                        value={reason}
-                        onChange={(e) => setReason(e.target.value)}
-                      />
-                    )}
-                    <div className="fl-confirm-row">
+                {action && (
+                  <div className="mf-actions">
+                    {action.kind === "assign" ? (
+                      <Link to={`/freelance/${w.id}`} className="fl-btn fl-btn-primary mf-btn">
+                        <UserCheck size={15} /> {action.label}
+                      </Link>
+                    ) : (
                       <button
                         type="button"
-                        className="fl-btn fl-btn-danger"
-                        onClick={() =>
-                          confirming === "cancel"
-                            ? run(w, () => cancelWork(w.id, user, reason), "cancelled")
-                            : run(w, () => withdrawWork(w.id, user), "withdrawn")
-                        }
+                        className="fl-btn fl-btn-primary mf-btn"
+                        disabled={busy === `${w.id}:${action.field}`}
+                        onClick={() => run(w, action)}
                       >
-                        {confirming === "cancel" ? "Yes, cancel" : "Yes, leave"}
+                        <action.Icon size={15} /> {busy === `${w.id}:${action.field}` ? "Saving…" : action.label}
                       </button>
-                      <button type="button" className="fl-btn fl-btn-outline" onClick={() => setConfirm(null)}>
-                        Keep it
-                      </button>
-                    </div>
+                    )}
                   </div>
                 )}
 
@@ -351,8 +266,6 @@ const MyFreelanceWork = ({ title = "My Freelance Work" }) => {
           })}
         </ul>
       )}
-
-      <NotifyModal notice={notice} onClose={() => setNotice(null)} />
     </section>
   );
 };

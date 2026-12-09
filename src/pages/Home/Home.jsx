@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import * as Icons from "lucide-react";
 import { ShieldCheck, Zap, Lock, Headphones } from "lucide-react";
 import Hero from "../../components/Hero/Hero";
@@ -10,9 +10,8 @@ import LocationBar from "../../components/LocationBar/LocationBar";
 import ServiceCard from "../../components/ServiceCard/ServiceCard";
 import VendorCard from "../../components/VendorCard/VendorCard";
 import JobCard from "../../components/JobCard/JobCard";
-import WorkCard from "../../components/Freelance/WorkCard";
-import useFreelanceWorks from "../../hooks/useFreelance";
-import { freelanceTile } from "../../assets/freelance";
+import HomeWorks from "../../components/Freelance/HomeWorks";
+import { hasFreelancerType } from "../../utils/role";
 import { getCategories } from "../../redux/slices/categorySlice";
 import {
   fetchAllCategories,
@@ -95,7 +94,7 @@ const GROUP_META = {
     icon: "GraduationCap",
     tint: "#FFF1E6",
     iconColor: "#E85A2A",
-    image: freelanceTile,
+    image: "/assets/freelance-img.webp",
     to: "/freelance",
   },
 };
@@ -172,12 +171,25 @@ const Home = () => {
   const [latestJobs, setLatestJobs] = useState([]);
   const [jobsLoading, setJobsLoading] = useState(true);
 
-  // Student Entrepreneur - newest open works (static store, see utils/freelanceStore.js)
-  const freelanceWorks = useFreelanceWorks();
-  const latestWorks = useMemo(
-    () => freelanceWorks.filter((w) => w.status === "open").slice(0, 3),
-    [freelanceWorks]
-  );
+  // The Student Entrepreneur tile (card 6) is shown to everyone.
+  //   freelancer account -> /freelance
+  //   logged-in customer -> /freelancer-profile  (update your profile as a freelancer)
+  //   guest              -> /login, then back to /freelancer-profile
+  const authUser = useSelector((s) => s.auth.user);
+  const isFreelancerUser = hasFreelancerType(authUser);
+  const topGroups = GROUP_ORDER;
+
+  const tileTarget = (groupId) => {
+    if (groupId !== "student-entrepreneur") return { to: GROUP_META[groupId].to };
+    if (isFreelancerUser) return { to: "/freelance" };
+    if (authUser) return { to: "/freelancer-profile" };
+    return { to: "/login", state: { redirectTo: "/freelancer-profile" } };
+  };
+
+  const tileTagline = (groupId, meta) =>
+    groupId === "student-entrepreneur" && !isFreelancerUser
+      ? "Update your profile as a freelancer and start earning"
+      : meta.tagline;
 
   // Location filter (city / current location / radius) from the LocationBar.
   // Near You, Top Rated Providers and Latest Jobs all follow it.
@@ -362,13 +374,15 @@ const Home = () => {
             </div>
 
             <div className="lk-top-category-grid">
-              {GROUP_ORDER.map((groupId) => {
+              {topGroups.map((groupId) => {
                 const meta = GROUP_META[groupId];
                 const Icon = Icons[meta.icon] || Icons.Grid;
+                const target = tileTarget(groupId);
                 return (
                   <Link
                     key={groupId}
-                    to={meta.to}
+                    to={target.to}
+                    state={target.state}
                     className="lk-top-category-tile"
                     style={{ background: meta.tint, cursor: "pointer" }}
                   >
@@ -377,7 +391,7 @@ const Home = () => {
                         <Icon size={17} />
                       </span>
                       <h5>{meta.title}</h5>
-                      <p>{meta.tagline}</p>
+                      <p>{tileTagline(groupId, meta)}</p>
                     </div>
                     <div
                       className="lk-top-category-tile-media"
@@ -552,34 +566,8 @@ const Home = () => {
         </section>
       )}
 
-      {/* ---------- Student Entrepreneur - newest open freelance works ---------- */}
-      <section className="lk-section">
-        <div className="lk-container">
-          <SectionHeader
-            eyebrow="Student Entrepreneur"
-            title="Freelance Work Near You"
-            subtitle="Post a work or take one. Updates and payments run on WhatsApp."
-            linkTo="/freelance"
-          />
-          {latestWorks.length === 0 ? (
-            <p className="lk-home-empty">No open works right now. Be the first to post one.</p>
-          ) : (
-            <div className="fl-grid">
-              {latestWorks.map((work) => (
-                <WorkCard key={work.id} work={work} />
-              ))}
-            </div>
-          )}
-          <div className="fl-home-cta" style={{ marginTop: 18 }}>
-            <Link to="/freelance/post" className="lk-btn lk-btn-primary">
-              Post a work
-            </Link>
-            <Link to="/freelance" className="lk-btn" style={{ background: "#fff", color: "#14213D", border: "1px solid #E3E7EF" }}>
-              Browse all works
-            </Link>
-          </div>
-        </div>
-      </section>
+      {/* ---------- Student Entrepreneur - latest works (freelancer accounts only) ---------- */}
+      <HomeWorks />
 
       {/* ---------- Top Rated Providers — live from /all-vendors (unchanged) ---------- */}
       <section className="lk-section">

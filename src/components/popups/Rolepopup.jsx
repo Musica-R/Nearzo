@@ -44,6 +44,13 @@ const TYPE_INFO = {
     description: "For shops, stalls and local businesses. Let people nearby find your place and contact you.",
     examples: ["Shop", "Food stall", "Salon", "Store"],
   },
+  freelancer: {
+    label: "Freelancer",
+    Icon: FiUser,
+    headline: "Post freelance work for students",
+    description: "For businesses that need a poster, website, video or writing done. Post the work, assign a freelancer and track every step.",
+    examples: ["Poster", "Website", "Video", "Writing"],
+  },
   jobs: {
     label: "Jobs",
     Icon: FiBriefcase,

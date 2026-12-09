@@ -7,6 +7,7 @@ const ENDPOINTS = {
   activity: `${BASE_URL}/activities-register`,
   stall: `${BASE_URL}/near-stalls`,
   job: `${BASE_URL}/jobs-store`,
+  freelancer: `${BASE_URL}/freelancer-works`,
 };
 
 export const registerVendor = (type, formData) => {

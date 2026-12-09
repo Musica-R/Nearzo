@@ -1,4 +1,4 @@
-import { companyLogos, onImgError } from "../../assets/freelance";
+import { onImgError } from "../../assets/freelance";
 
 const GRADIENTS = [
   ["#14213D", "#FF6B35"],
@@ -14,16 +14,15 @@ const initials = (s = "") =>
   s.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "T";
 
 /**
- * Company logo for a work. Seed companies have a drawn logo; works posted by
- * real users get a clean monogram so every card still has a logo.
+ * Logo of a work: the uploaded image (profile_image) when there is one,
+ * otherwise a clean monogram of the company / work name.
  */
 const WorkLogo = ({ work, size = 44 }) => {
-  const src = work.logoKey ? companyLogos[work.logoKey] : null;
-  const name = work.brand || work.owner?.name || "";
+  const name = work.company || work.ownerName || work.title || "";
   const style = { width: size, height: size, fontSize: size * 0.38 };
 
-  if (src) {
-    return <img className="fl-logo" src={src} alt={name} style={style} onError={onImgError} />;
+  if (work.image) {
+    return <img className="fl-logo" src={work.image} alt={name} style={style} onError={onImgError} />;
   }
   const [a, b] = GRADIENTS[hash(name) % GRADIENTS.length];
   return (
