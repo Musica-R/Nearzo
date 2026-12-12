@@ -1,16 +1,16 @@
 import { Link, useParams } from "react-router-dom";
 import { useSelector } from "react-redux";
-import { ArrowLeft, CalendarClock, SearchX, Hourglass } from "lucide-react";
-import { FaWhatsapp } from "react-icons/fa6";
+import { ArrowLeft, CalendarClock, SearchX, Hourglass, Send } from "lucide-react";
 import useFreelanceWorks from "../../hooks/useFreelance";
 import { formatINR, isAssignedTo, isOwner, thumbKey } from "../../utils/freelancer";
 import { categoryThumbs, onImgError } from "../../assets/freelance";
-import { toIndianNumber, toWhatsAppUrl } from "../../utils/booking";
+import { toIndianNumber } from "../../utils/booking";
 import WorkLogo from "../../components/Freelance/WorkLogo";
 import StatusBadge from "../../components/Freelance/StatusBadge";
 import FlowTracker from "../../components/Freelance/FlowTracker";
 import FreelancerPicker from "../../components/Freelance/FreelancerPicker";
 import AssignmentChecklist from "../../components/Freelance/AssignmentChecklist";
+import ApplyProposal from "../../components/Freelance/ApplyProposal";
 import "../../components/Freelance/Freelance.css";
 import "../../components/Freelance/FreelancerExtras.css";
 
@@ -114,22 +114,18 @@ const WorkDetail = () => {
       </>
     );
   } else {
-    const chat = toWhatsAppUrl(work.whatsapp, `Hello, I'm interested in "${work.title}" on Thozhaa.`);
     panel = (
       <>
         <h3 className="fl-action-title">
-          <Hourglass size={19} color="#ff6b35" /> {a ? "Already assigned" : "Waiting for the owner"}
+          {a ? <Hourglass size={19} color="#ff6b35" /> : <Send size={19} color="#ff6b35" />}{" "}
+          {a ? "Already assigned" : "Apply for this work"}
         </h3>
         <p className="fl-action-note">
           {a
             ? "The owner has assigned this work to another freelancer."
-            : "The work owner picks a freelancer for this work. You'll see it under My works if it is assigned to you."}
+            : "Send the owner your proposal. If they like it, they assign the work to you and you'll see it under My works."}
         </p>
-        {chat && !a && (
-          <a className="fl-btn fl-btn-wa fl-btn-block" href={chat} target="_blank" rel="noopener noreferrer">
-            <FaWhatsapp size={18} /> Message the owner
-          </a>
-        )}
+        {!a && <ApplyProposal work={work} user={user} />}
         <Link to="/freelance" className="fl-btn fl-btn-outline fl-btn-block" style={{ marginTop: 10 }}>
           Browse works
         </Link>

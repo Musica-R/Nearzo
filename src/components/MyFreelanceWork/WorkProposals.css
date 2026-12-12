@@ -1,0 +1,235 @@
+/* Vendor profile: proposals list. Everything is prefixed "wp-". */
+
+.wp-card {
+  margin-top: 20px;
+}
+
+.wp-count {
+  min-width: 26px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff1ea;
+  color: #c4460f;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.wp-filter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 0 0 14px;
+}
+
+.wp-filter label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #5b6478;
+}
+
+.wp-filter select {
+  flex: 1;
+  min-width: 180px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  border: 1.5px solid #e4e8f0;
+  background: #fff;
+  font: 600 0.86rem "Segoe UI", sans-serif;
+  color: #14213d;
+}
+
+.wp-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.wp-item {
+  border: 1.5px solid #e4e8f0;
+  border-radius: 14px;
+  padding: 16px;
+  background: #fff;
+}
+
+.wp-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.wp-avatar {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ff6b35;
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+
+.wp-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.wp-who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.wp-who strong {
+  color: #14213d;
+  font-size: 0.98rem;
+}
+
+.wp-who span {
+  color: #5b6478;
+  font-size: 0.84rem;
+}
+
+.wp-rate {
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+}
+
+.wp-rate strong {
+  color: #14213d;
+  font-size: 1rem;
+}
+
+.wp-rate small {
+  color: #5b6478;
+  font-size: 0.74rem;
+}
+
+.wp-for {
+  margin: 12px 0 0;
+  font-size: 0.82rem;
+  color: #5b6478;
+}
+
+.wp-for a {
+  color: #c4460f;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.wp-for a:hover {
+  text-decoration: underline;
+}
+
+.wp-note {
+  margin: 8px 0 0;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: #14213d;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.wp-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 10px;
+  font-size: 0.8rem;
+  color: #5b6478;
+}
+
+.wp-meta a {
+  color: #5b6478;
+  overflow-wrap: anywhere;
+}
+
+.wp-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #e4e8f0;
+}
+
+.wp-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.wp-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #f3f5f9;
+  color: #14213d;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.wp-links a:hover {
+  background: #fff1ea;
+  color: #c4460f;
+}
+
+.wp-item.is-assigned {
+  border-color: #22b07d;
+  background: #f6fcf9;
+}
+
+.wp-act {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.wp-btn {
+  padding: 9px 14px;
+  font-size: 0.84rem;
+}
+
+@media (max-width: 520px) {
+  .wp-top {
+    flex-wrap: wrap;
+  }
+  .wp-rate {
+    width: 100%;
+    flex-direction: row;
+    align-items: baseline;
+    gap: 6px;
+    text-align: left;
+  }
+  .wp-foot {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .wp-act {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .wp-btn {
+    justify-content: center;
+  }
+}

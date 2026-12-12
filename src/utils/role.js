@@ -43,9 +43,13 @@ export const getTypeList = (user) => {
     .filter(Boolean);
 };
 
-// true when the type array contains "Freelancer" (any case / spacing)
+// true when the type array contains "Freelancer" or "v-freelancer" (a vendor who also works as a
+// freelancer), any case / spacing
 export const hasFreelancerType = (user) =>
-  getTypeList(user).some((t) => t.toLowerCase().replace(/[^a-z]/g, "") === "freelancer");
+  getTypeList(user).some((t) => {
+    const key = t.toLowerCase().replace(/[^a-z]/g, "");
+    return key === "freelancer" || key === "vfreelancer";
+  });
 
 export const getUserType = (user) => {
   const t = user?.type;

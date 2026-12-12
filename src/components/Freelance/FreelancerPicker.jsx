@@ -1,11 +1,13 @@
 import { useMemo, useState } from "react";
 import { useSelector } from "react-redux";
 import { UserCheck } from "lucide-react";
-import { assignFreelancerToWork } from "../../api/freelancerApi";
+import { assignFreelancerToWork, fetchAssignmentsForWork } from "../../api/freelancerApi";
 import { useFreelancers } from "../../hooks/useFreelance";
 import { apiMessage, normalizeAssignment } from "../../utils/freelancer";
 import "./Freelance.css";
 import "./FreelancerExtras.css";
+
+const PREVIEW_COUNT = 5; // freelancer profiles shown before "Show all"
 
 const initials = (n = "") =>
   n.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "F";
@@ -13,6 +15,15 @@ const initials = (n = "") =>
 /**
  * Right-side list of freelancers. The owner taps "Assign" on one of them:
  *   POST /freelancer-assign-work  { freelancer_work_id, user_id }
+ * When the POST succeeds, the saved assignment is read back from
+ *   GET /freelancer-assignments?freelancer_work_id=<id>
+ * and that fresh record is what goes on screen.
+ *
+ * Before anyone is assigned: the first 5 freelancer profiles are shown
+ * (a button shows the rest, and search appears with them).
+ * After the owner assigns someone: ONLY the assigned freelancer's profile is
+ * shown - the other freelancers (and their images) are hidden. Until the
+ * freelancer accepts, "Change freelancer" brings the list back.
  * Once the freelancer has taken the work it can no longer be changed.
  *
  * onAssigned(assignment) lets the parent put the new assignment on screen.
@@ -26,17 +37,32 @@ const FreelancerPicker = ({ work, onAssigned }) => {
     [allPeople, me, work.ownerId]
   );
   const [query, setQuery] = useState("");
+  const [showAll, setShowAll] = useState(false);
+  const [changing, setChanging] = useState(false);
   const [busyId, setBusyId] = useState("");
   const [error, setError] = useState("");
 
   const locked = !!work.assignment?.taken;
   const currentId = work.assignment?.freelancerId || "";
 
-  const visible = useMemo(() => {
+  // the assigned freelancer: from the list (has the image), else from the assignment itself
+  const assignedPerson = useMemo(() => {
+    if (!currentId) return null;
+    return people.find((p) => p.id === currentId) || work.assignment?.freelancer || null;
+  }, [people, currentId, work.assignment]);
+
+  const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return people;
     return people.filter((p) => `${p.name} ${p.phone} ${p.email}`.toLowerCase().includes(q));
   }, [people, query]);
+
+  const searching = query.trim().length > 0;
+  const visible = showAll || searching ? filtered : filtered.slice(0, PREVIEW_COUNT);
+  const hiddenCount = filtered.length - visible.length;
+
+  // list of other freelancers only while nobody is assigned, or while the owner is changing the choice
+  const showList = !currentId || (changing && !locked);
 
   const assign = async (person) => {
     setError("");
@@ -47,12 +73,33 @@ const FreelancerPicker = ({ work, onAssigned }) => {
         user_id: person.id,
       });
       const body = res.data?.data ?? res.data ?? {};
-      const raw = body.assignment ?? body;
-      const assignment =
-        normalizeAssignment({ ...raw, user_id: raw.user_id ?? person.id }, person) ||
+      const posted = body.assignment ?? body;
+
+      // 1) what the POST answered (used only if the GET below fails)
+      let assignment =
+        normalizeAssignment({ ...posted, user_id: posted.user_id ?? person.id }, person) ||
         normalizeAssignment({ user_id: person.id }, person);
-      // a fresh assignment starts with every flag off
+
+      // 2) POST was successful -> fetch the updated assignment for this work
+      try {
+        const latest = await fetchAssignmentsForWork(work.id);
+        const rows = latest.data?.data ?? latest.data ?? [];
+        const list = Array.isArray(rows) ? rows : [];
+        // the row of the freelancer just assigned, otherwise the newest row
+        const fresh =
+          [...list].reverse().find((r) => String(r.user_id) === String(person.id)) ||
+          list[list.length - 1];
+        const fromApi = normalizeAssignment(fresh, person);
+        if (fromApi) assignment = fromApi;
+      } catch {
+        // keep the POST answer; the quiet reload in the page will correct it
+      }
+
       onAssigned?.({ ...assignment, freelancer: person, freelancerId: String(person.id) });
+      // back to the single assigned profile
+      setChanging(false);
+      setQuery("");
+      setShowAll(false);
     } catch (err) {
       setError(apiMessage(err));
     } finally {
@@ -63,7 +110,7 @@ const FreelancerPicker = ({ work, onAssigned }) => {
   return (
     <div>
       <h3 className="fl-action-title">
-        <UserCheck size={19} color="#ff6b35" /> Assign a freelancer
+        <UserCheck size={19} color="#ff6b35" /> {currentId ? "Assigned freelancer" : "Assign a freelancer"}
       </h3>
       <p className="fl-action-note">
         {locked
@@ -73,57 +120,96 @@ const FreelancerPicker = ({ work, onAssigned }) => {
           : "Choose a freelancer. They will get this work to accept."}
       </p>
 
-      {people.length > 6 && (
-        <input
-          type="search"
-          className="fl-assign-search"
-          placeholder="Search freelancers…"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-      )}
-
-      {loading ? (
-        <div className="fl-loading" style={{ padding: "18px 0" }}>
-          <span className="fl-spinner" /> Loading freelancers…
-        </div>
-      ) : (
+      {/* ---------- assigned: only this freelancer's profile ---------- */}
+      {currentId && assignedPerson && (
         <ul className="fl-assign-list">
-          {visible.map((p) => {
-            const selected = p.id === currentId;
-            return (
-              <li key={p.id} className={`fl-assign-item ${selected ? "is-selected" : ""}`}>
-                <span className="fl-avatar">
-                  {p.image ? <img src={p.image} alt="" /> : initials(p.name)}
-                </span>
-                <span className="fl-assign-who">
-                  <strong>{p.name}</strong>
-                  {p.phone && <small>{p.phone}</small>}
-                </span>
-                {selected ? (
-                  <span className="fl-status fl-status-green">
-                    <i aria-hidden="true" /> Assigned
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    className="fl-btn fl-btn-primary"
-                    disabled={locked || !!busyId}
-                    onClick={() => assign(p)}
-                  >
-                    {busyId === p.id ? "Assigning…" : currentId ? "Change" : "Assign"}
-                  </button>
-                )}
-              </li>
-            );
-          })}
+          <li className="fl-assign-item is-selected">
+            <span className="fl-avatar">
+              {assignedPerson.image ? <img src={assignedPerson.image} alt="" /> : initials(assignedPerson.name)}
+            </span>
+            <span className="fl-assign-who">
+              <strong>{assignedPerson.name}</strong>
+              {assignedPerson.phone && <small>{assignedPerson.phone}</small>}
+            </span>
+            <span className="fl-status fl-status-green">
+              <i aria-hidden="true" /> {locked ? "Accepted" : "Assigned"}
+            </span>
+          </li>
         </ul>
       )}
 
-      {!loading && !listError && visible.length === 0 && (
-        <p className="fl-assign-note">No freelancers found.</p>
+      {currentId && !locked && (
+        <button
+          type="button"
+          className="fl-btn fl-btn-outline fl-btn-block"
+          style={{ marginTop: 10 }}
+          onClick={() => setChanging((v) => !v)}
+        >
+          {changing ? "Keep this freelancer" : "Change freelancer"}
+        </button>
       )}
-      {listError && (
+
+      {/* ---------- list of freelancers (nobody assigned yet, or changing) ---------- */}
+      {showList && (
+        <>
+          {(showAll || people.length > PREVIEW_COUNT) && (
+            <input
+              type="search"
+              className="fl-assign-search"
+              placeholder="Search freelancers…"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          )}
+
+          {loading ? (
+            <div className="fl-loading" style={{ padding: "18px 0" }}>
+              <span className="fl-spinner" /> Loading freelancers…
+            </div>
+          ) : (
+            <ul className="fl-assign-list">
+              {visible
+                .filter((p) => p.id !== currentId)
+                .map((p) => (
+                  <li key={p.id} className="fl-assign-item">
+                    <span className="fl-avatar">
+                      {p.image ? <img src={p.image} alt="" /> : initials(p.name)}
+                    </span>
+                    <span className="fl-assign-who">
+                      <strong>{p.name}</strong>
+                      {p.phone && <small>{p.phone}</small>}
+                    </span>
+                    <button
+                      type="button"
+                      className="fl-btn fl-btn-primary"
+                      disabled={locked || !!busyId}
+                      onClick={() => assign(p)}
+                    >
+                      {busyId === p.id ? "Assigning…" : currentId ? "Change" : "Assign"}
+                    </button>
+                  </li>
+                ))}
+            </ul>
+          )}
+
+          {!loading && hiddenCount > 0 && (
+            <button
+              type="button"
+              className="fl-btn fl-btn-outline fl-btn-block"
+              style={{ marginTop: 10 }}
+              onClick={() => setShowAll(true)}
+            >
+              Show all {filtered.length} freelancers
+            </button>
+          )}
+
+          {!loading && !listError && filtered.length === 0 && (
+            <p className="fl-assign-note">No freelancers found.</p>
+          )}
+        </>
+      )}
+
+      {listError && showList && (
         <div className="fl-alert" role="alert" style={{ marginTop: 10 }}>
           {listError}
         </div>

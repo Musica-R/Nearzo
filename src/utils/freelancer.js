@@ -180,8 +180,10 @@ export const displayStatus = (work) => {
   return "assigned";
 };
 
-// The 4 flags of an assignment. Each one belongs to ONE person:
-//   freelancer -> accept (taken) and deliver     owner -> pay and finish
+// The 4 flags of an assignment, in the order they happen:
+//   taken -> delivered -> paid -> finished
+// Each one belongs to ONE person:
+//   freelancer -> accept (taken) and deliver     owner -> pay (after delivery) and finish
 // A person only ever sees the buttons that belong to them.
 export const FLAG_ROWS = [
   {
@@ -193,15 +195,6 @@ export const FLAG_ROWS = [
     action: "Accept work",
   },
   {
-    field: "paid",
-    by: "owner",
-    label: "Payment",
-    doneLabel: "Payment done",
-    hint: "Owner pays the amount for this work",
-    action: "Mark as paid",
-    needs: "taken",
-  },
-  {
     field: "delivered",
     by: "freelancer",
     label: "Deliver the work",
@@ -211,28 +204,38 @@ export const FLAG_ROWS = [
     needs: "taken",
   },
   {
+    field: "paid",
+    by: "owner",
+    label: "Payment",
+    doneLabel: "Payment done",
+    hint: "Owner checks the delivered work and pays the amount",
+    action: "Mark as paid",
+    needs: "delivered",
+  },
+  {
     field: "finished",
     by: "owner",
     label: "Approve & finish",
     doneLabel: "Work finished",
-    hint: "Owner checks the delivery and closes the work",
+    hint: "Owner approves the work and closes it",
     action: "Approve & finish",
-    needs: "delivered",
+    needs: "paid",
   },
 ];
 
 // The rows a person can act on (freelancer: accept, deliver | owner: pay, finish).
 export const rowsFor = (role) => FLAG_ROWS.filter((r) => r.by === role);
 
-// Steps for the progress line. Each step is done by its own flag.
+// Steps for the progress line, in order. Each step is done by its own flag.
+//   Posted > Assigned > Taken > Delivered > Paid > Finished
 export const progressSteps = (work) => {
   const a = work.assignment;
   return [
     { label: "Posted", hint: "Work is live", done: true },
     { label: "Assigned", hint: "Freelancer chosen", done: !!a },
     { label: "Taken", hint: "Freelancer accepted", done: !!a?.taken },
-    { label: "Paid", hint: "Owner paid", done: !!a?.paid },
     { label: "Delivered", hint: "Work sent", done: !!a?.delivered },
+    { label: "Paid", hint: "Owner paid", done: !!a?.paid },
     { label: "Finished", hint: "Owner approved", done: !!a?.finished },
   ];
 };

@@ -12,7 +12,7 @@ import "./FreelanceFlow.css";
  * Progress of an assigned work, split by person.
  *
  *   FREELANCER sees and presses :  Accept work  ->  Mark as delivered
- *   OWNER      sees and presses :  Mark as paid ->  Approve & finish
+ *   OWNER      sees and presses :  Mark as paid (after delivery) ->  Approve & finish
  *
  * The other person's steps are only shown as a read-only status line,
  * never as a button. The owner of a work can never accept it (isAssignedTo
@@ -24,9 +24,11 @@ import "./FreelanceFlow.css";
  */
 
 // flags that depend on a flag: undo of a flag is blocked once one of these is done
+// order of the flow: taken -> delivered -> paid -> finished
 const DEPENDENTS = {
-  taken: ["paid", "delivered"],
-  delivered: ["finished"],
+  taken: ["delivered", "paid", "finished"],
+  delivered: ["paid", "finished"],
+  paid: ["finished"],
 };
 
 const AssignmentChecklist = ({ work, user, onChange }) => {
@@ -82,7 +84,7 @@ const AssignmentChecklist = ({ work, user, onChange }) => {
           </span>
           <div>
             <strong>This work is assigned to you</strong>
-            <p>Accept it to start. The owner will then pay and you can deliver before the deadline.</p>
+            <p>Accept it to start, deliver before the deadline, and the owner pays once the work is delivered.</p>
           </div>
           <button
             type="button"
@@ -100,7 +102,7 @@ const AssignmentChecklist = ({ work, user, onChange }) => {
           <p className="fl-role-note">
             {role === "freelancer"
               ? "Your steps: accept the work, then deliver it."
-              : "Your steps: pay for the work, then approve the delivery."}
+              : "Your steps: after the work is delivered, pay for it, then approve and finish."}
           </p>
 
           <ul className="fl-check-list">

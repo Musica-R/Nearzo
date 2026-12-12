@@ -5,6 +5,7 @@ import { getUserRole, getUserType, getTypeList, hasFreelancerType } from "../../
 import { logout } from "../../redux/slices/authSlice";
 import MyBookings from "../../components/MyBookings/MyBookings";
 import MyFreelanceWork from "../../components/MyFreelanceWork/MyFreelanceWork";
+import WorkProposals from "../../components/MyFreelanceWork/WorkProposals";
 // Your existing customer profile page
 import UserProfile from "./Profile";
 import "./Profile.css";
@@ -103,6 +104,7 @@ const VendorProfile = ({ user }) => {
           <main className="profile-main">
             <MyBookings userId={user.id} />
             {hasFreelancerType(user) && <MyFreelanceWork />}
+            {hasFreelancerType(user) && <WorkProposals />}
           </main>
         </div>
       </div>

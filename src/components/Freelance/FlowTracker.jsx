@@ -1,7 +1,7 @@
 import { Check } from "lucide-react";
 import { progressSteps } from "../../utils/freelancer";
 
-/** Posted > Assigned > Taken > Paid > Delivered > Finished (each step follows its own flag). */
+/** Posted > Assigned > Taken > Delivered > Paid > Finished (each step follows its own flag). */
 const FlowTracker = ({ work }) => {
   const steps = progressSteps(work);
   const currentIndex = steps.findIndex((s) => !s.done);

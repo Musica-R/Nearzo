@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { fetchFreelancerWorks, fetchFreelancers } from "../api/freelancerApi";
+import {
+  fetchAssignmentsForWork,
+  fetchFreelancerWorks,
+  fetchFreelancers,
+} from "../api/freelancerApi";
 import {
   apiMessage,
+  normalizeAssignment,
   normalizePerson,
   normalizeWork,
   rememberAssignment,
@@ -14,6 +19,32 @@ const listFrom = (body, extraKey) => {
   if (Array.isArray(d?.data)) return d.data;
   if (extraKey && Array.isArray(body?.[extraKey])) return body[extraKey];
   return [];
+};
+
+// The newest assignment row (highest id) out of GET /freelancer-assignments.
+const latestRow = (body) => {
+  const rows = listFrom(body);
+  if (!rows.length) return null;
+  return rows.reduce((a, b) => (Number(b?.id) >= Number(a?.id) ? b : a));
+};
+
+/**
+ * Works do not carry their assignment steps, so after every load (and every
+ * page refresh) the assignment of each work is read from
+ *   GET /freelancer-assignments?freelancer_work_id=<id>
+ * and put on the work. Freelancer names come from the freelancer list.
+ */
+const withAssignments = async (works, peopleById) => {
+  const results = await Promise.allSettled(works.map((w) => fetchAssignmentsForWork(w.id)));
+  return works.map((w, i) => {
+    const r = results[i];
+    if (r.status !== "fulfilled") return w; // keep what the work already has
+    const row = latestRow(r.value.data);
+    if (!row) return w;
+    const person = peopleById.get(String(row.user_id)) || null;
+    const assignment = normalizeAssignment(row, person);
+    return assignment ? { ...w, assignment } : w;
+  });
 };
 
 /**
@@ -33,7 +64,25 @@ const useFreelanceWorks = () => {
     try {
       const res = await fetchFreelancerWorks();
       if (!alive.current) return;
-      const list = listFrom(res.data).map(normalizeWork);
+      let list = listFrom(res.data).map(normalizeWork);
+
+      // names of the freelancers (best effort - steps still work without them)
+      const peopleById = new Map();
+      try {
+        const pr = await fetchFreelancers();
+        listFrom(pr.data, "freelancers")
+          .map(normalizePerson)
+          .filter(Boolean)
+          .forEach((p) => peopleById.set(p.id, p));
+      } catch {
+        /* ignore */
+      }
+
+      // the real job steps (taken / paid / delivered / finished) from the API
+      list = await withAssignments(list, peopleById);
+      if (!alive.current) return;
+
+      list.forEach((w) => rememberAssignment(w.id, w.assignment));
       list.sort((a, b) => Number(b.id) - Number(a.id) || 0);
       setWorks(list);
     } catch (err) {

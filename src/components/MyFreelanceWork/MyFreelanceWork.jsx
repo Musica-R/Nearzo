@@ -17,16 +17,17 @@ const day = (d) =>
 
 /**
  * The next thing THIS person can do on a work (one switch of the 4).
- * Freelancer: taken, then delivered.   Owner: assign, then paid, then finished.
+ * Flow: taken -> delivered -> paid -> finished
+ * Freelancer: taken, then delivered.   Owner: assign, then paid (after delivery), then finished.
  */
 const nextAction = (w, tab) => {
   const a = w.assignment;
   if (tab === "posted") {
     if (!a) return { kind: "assign", label: "Assign freelancer" };
-    // the owner pays only after the freelancer has accepted
-    if (!a.taken) return null;
+    // the owner can pay only after the freelancer has delivered
+    if (!a.taken || !a.delivered) return null;
     if (!a.paid) return { kind: "flag", field: "paid", label: "Mark paid", Icon: Wallet };
-    if (a.delivered && !a.finished) return { kind: "flag", field: "finished", label: "Mark finished", Icon: CheckCircle2 };
+    if (!a.finished) return { kind: "flag", field: "finished", label: "Mark finished", Icon: CheckCircle2 };
     return null;
   }
   if (!a) return null;
@@ -40,26 +41,27 @@ const nextStep = (w, tab) => {
   if (tab === "posted") {
     if (!a) return "Assign a freelancer";
     if (!a.taken) return `Waiting for ${a.freelancer?.name || "the freelancer"} to accept`;
-    if (!a.paid) return "Mark the payment";
     if (!a.delivered) return "Freelancer is working";
-    if (!a.finished) return "Delivered · review and finish";
+    if (!a.paid) return "Delivered · review and pay";
+    if (!a.finished) return "Paid · approve and finish";
     return "Completed";
   }
   if (!a) return "";
   if (!a.taken) return "Assigned to you · accept the work";
-  if (!a.delivered) return a.paid ? "Paid · deliver before the deadline" : "Working · owner has not paid yet";
-  if (!a.finished) return "Waiting for the owner to finish";
+  if (!a.delivered) return "Working · deliver before the deadline";
+  if (!a.paid) return "Delivered · waiting for the owner to pay";
+  if (!a.finished) return "Paid · waiting for the owner to finish";
   return `${formatINR(w.amount)} earned`;
 };
 
-// Small progress line on every row: Taken > Paid > Delivered > Finished
+// Small progress line on every row: Taken > Delivered > Paid > Finished
 const MiniFlow = ({ work }) => {
   const a = work.assignment;
   if (!a) return null;
   const steps = [
     ["Taken", a.taken],
-    ["Paid", a.paid],
     ["Delivered", a.delivered],
+    ["Paid", a.paid],
     ["Finished", a.finished],
   ];
   return (

@@ -17,6 +17,12 @@ export const fetchFreelancerWorks = () => api.get("/freelancer-works");
 export const assignFreelancerToWork = ({ freelancer_work_id, user_id }) =>
   api.post("/freelancer-assign-work", { freelancer_work_id, user_id });
 
+// After an assign succeeds, read the saved assignment back so the screen shows
+// the real, updated record (id + taken / paid / delivered / finished flags).
+// GET /freelancer-assignments?freelancer_work_id=3  -> { status, message, data: [ ...assignments ] }
+export const fetchAssignmentsForWork = (freelancer_work_id) =>
+  api.get("/freelancer-assignments", { params: { freelancer_work_id } });
+
 // POST /freelancer-update-assignment-status  { assignment_id, field, value }
 //   field: taken | paid | delivered | finished     value: 0 | 1
 //   taken + delivered -> set by the freelancer,  paid + finished -> set by the owner
@@ -39,3 +45,18 @@ export const becomeFreelancer = (formData) =>
   api.post("/update-profile", formData, {
     headers: { "Content-Type": "multipart/form-data" },
   });
+
+
+// ---------------------------------------------------------------------------
+// Proposals ("Apply for this work")
+// ---------------------------------------------------------------------------
+
+// A freelancer sends a proposal for a work.
+// POST /freelancer-profile
+//   { user_id, name, description, role, language, hourly_rate, linkedin_link, portfolio_link, github_link }
+export const submitFreelancerProfile = (payload) => api.post("/freelancer-profile", payload);
+
+// Proposals list.
+// GET /freelancer-profiles?user_id=15  -> the proposals of ONE freelancer
+// GET /freelancer-profiles             -> every proposal (the vendor's profile filters them to its own works)
+export const fetchFreelancerProfiles = (params = {}) => api.get("/freelancer-profiles", { params });

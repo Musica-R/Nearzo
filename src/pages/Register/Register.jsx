@@ -25,6 +25,9 @@ import "../Login/AuthPro.css";
 // (an object like { type: "Home Services" } is also tolerated)
 const typeName = (item) => String(typeof item === "string" ? item : item?.type ?? item?.name ?? "");
 
+// Extra type, separate from the 5 vendor types above: a vendor who ALSO wants to take freelance work.
+const V_FREELANCER = "v-freelancer";
+
 const isAlreadyVerified = (msg = "") => /already verified/i.test(msg);
 const looksLikeExistingEmail = (payload) =>
   !!payload?.errors?.email?.length || /already|exist|taken|registered/i.test(payload?.message || "");
@@ -86,6 +89,7 @@ const Register = () => {
   const [role, setRole] = useState(initialRole === "vendor" ? "vendor" : "user");
   const [selectedTypes, setSelectedTypes] = useState(initialTypes); // multi-select
   const [isFreelancer, setIsFreelancer] = useState(false); // customer ticks "I am a freelancer"
+  const [alsoFreelancer, setAlsoFreelancer] = useState(false); // vendor ticks "I also want to work as a freelancer"
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -135,7 +139,7 @@ const Register = () => {
     e.preventDefault();
     setLocalError("");
 
-    if (role === "vendor" && !selectedTypes.length) {
+    if (role === "vendor" && !selectedTypes.length && !alsoFreelancer) {
       setLocalError("Please select at least one vendor type.");
       return;
     }
@@ -146,8 +150,16 @@ const Register = () => {
     // vendors send the selected types as an ARRAY:
     //   type[] = Home Services
     //   type[] = Freelancer
+    // and a vendor who also wants to take freelance work adds one more:
+    //   type[] = v-freelancer
     const typesToSend =
-      role === "vendor" ? selectedTypes : isFreelancer ? ["user", "Freelancer"] : ["user"];
+      role === "vendor"
+        ? alsoFreelancer
+          ? [...selectedTypes, V_FREELANCER]
+          : selectedTypes
+        : isFreelancer
+        ? ["user", "Freelancer"]
+        : ["user"];
     typesToSend.forEach((t) => fd.append("type[]", t));
     Object.entries(form).forEach(([k, v]) => v && fd.append(k, v));
     if (image) fd.append("profile_image", image);
@@ -341,6 +353,22 @@ const Register = () => {
                   );
                 })}
               </div>
+
+              {/* separate from the 5 types above: sends type[] = v-freelancer */}
+              <label className={`ap-type ${alsoFreelancer ? "is-active" : ""}`} style={{ marginTop: 10 }}>
+                <input
+                  type="checkbox"
+                  checked={alsoFreelancer}
+                  onChange={() => setAlsoFreelancer((v) => !v)}
+                />
+                <span className="ap-box" aria-hidden="true">
+                  {alsoFreelancer && <Check size={12} strokeWidth={3} />}
+                </span>
+                <span>
+                  I also want to work as a freelancer
+                  <small>Take freelance work as a student entrepreneur, along with your vendor listing</small>
+                </span>
+              </label>
             </div>
           )}
 
