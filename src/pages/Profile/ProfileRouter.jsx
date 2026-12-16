@@ -4,8 +4,6 @@ import { Mail, Phone, MapPin, LogOut, Briefcase, Store, ChevronRight } from "luc
 import { getUserRole, getUserType, getTypeList, hasFreelancerType } from "../../utils/role";
 import { logout } from "../../redux/slices/authSlice";
 import MyBookings from "../../components/MyBookings/MyBookings";
-import MyFreelanceWork from "../../components/MyFreelanceWork/MyFreelanceWork";
-import WorkProposals from "../../components/MyFreelanceWork/WorkProposals";
 // Your existing customer profile page
 import UserProfile from "./Profile";
 import "./Profile.css";
@@ -92,6 +90,13 @@ const VendorProfile = ({ user }) => {
                   <span>Manage my vendor listing</span>
                   <ChevronRight size={16} className="profile-link-go" />
                 </Link>
+                {hasFreelancerType(user) && (
+                  <Link to="/profile/freelance-work">
+                    <span className="profile-link-ico"><Briefcase size={15} /></span>
+                    <span>Freelance work update</span>
+                    <ChevronRight size={16} className="profile-link-go" />
+                  </Link>
+                )}
                 <Link to="/service">
                   <span className="profile-link-ico"><Briefcase size={15} /></span>
                   <span>Browse services</span>
@@ -103,8 +108,6 @@ const VendorProfile = ({ user }) => {
 
           <main className="profile-main">
             <MyBookings userId={user.id} />
-            {hasFreelancerType(user) && <MyFreelanceWork />}
-            {hasFreelancerType(user) && <WorkProposals />}
           </main>
         </div>
       </div>

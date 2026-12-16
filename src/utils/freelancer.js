@@ -63,6 +63,16 @@ export const normalizePerson = (raw) => {
     phone: raw.mobile_number || raw.phone || raw.whatsapp_number || "",
     email: raw.email || "",
     image: mediaUrl(raw.profile_image),
+    location: raw.location || "",
+    rating: Number(raw.average_rating) || 0,
+    completed: Number(raw.total_completed_works) || 0,
+    links: [
+      ["LinkedIn", "linkedin_link"],
+      ["Portfolio", "portfolio_link"],
+      ["GitHub", "github_link"],
+    ]
+      .map(([label, key]) => ({ label, url: raw.freelancer_profiles?.[0]?.[key] }))
+      .filter((l) => /^https?:\/\//i.test(l.url || "")),
   };
 };
 
@@ -201,7 +211,7 @@ export const FLAG_ROWS = [
     doneLabel: "Work delivered",
     hint: "Freelancer sends the final work to the owner",
     action: "Mark as delivered",
-    needs: "taken",
+    needs: "paid",
   },
   {
     field: "paid",
@@ -210,7 +220,7 @@ export const FLAG_ROWS = [
     doneLabel: "Payment done",
     hint: "Owner checks the delivered work and pays the amount",
     action: "Mark as paid",
-    needs: "delivered",
+    needs: "taken",
   },
   {
     field: "finished",
@@ -219,7 +229,7 @@ export const FLAG_ROWS = [
     doneLabel: "Work finished",
     hint: "Owner approves the work and closes it",
     action: "Approve & finish",
-    needs: "paid",
+    needs: "delivered",
   },
 ];
 

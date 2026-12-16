@@ -8,6 +8,8 @@ import { apiMessage, displayStatus, formatINR, isAssignedTo, isOwner } from "../
 import { getUserRole } from "../../utils/role";
 import WorkLogo from "../Freelance/WorkLogo";
 import StatusBadge from "../Freelance/StatusBadge";
+import WorkFollowUp from "../Freelance/WorkFollowUp";
+import FreelancerPicker from "../Freelance/FreelancerPicker";
 import "../Freelance/Freelance.css";
 import "../Freelance/FreelancerExtras.css";
 import "./MyFreelanceWork.css";
@@ -24,15 +26,14 @@ const nextAction = (w, tab) => {
   const a = w.assignment;
   if (tab === "posted") {
     if (!a) return { kind: "assign", label: "Assign freelancer" };
-    // the owner can pay only after the freelancer has delivered
-    if (!a.taken || !a.delivered) return null;
+    if (!a.taken) return null;
     if (!a.paid) return { kind: "flag", field: "paid", label: "Mark paid", Icon: Wallet };
-    if (!a.finished) return { kind: "flag", field: "finished", label: "Mark finished", Icon: CheckCircle2 };
+    if (a.delivered && !a.finished) return { kind: "flag", field: "finished", label: "Mark finished", Icon: CheckCircle2 };
     return null;
   }
   if (!a) return null;
   if (!a.taken) return { kind: "flag", field: "taken", label: "Accept work", Icon: UserCheck };
-  if (!a.delivered) return { kind: "flag", field: "delivered", label: "Mark delivered", Icon: PackageCheck };
+  if (a.paid && !a.delivered) return { kind: "flag", field: "delivered", label: "Mark delivered", Icon: PackageCheck };
   return null;
 };
 
@@ -41,16 +42,16 @@ const nextStep = (w, tab) => {
   if (tab === "posted") {
     if (!a) return "Assign a freelancer";
     if (!a.taken) return `Waiting for ${a.freelancer?.name || "the freelancer"} to accept`;
-    if (!a.delivered) return "Freelancer is working";
-    if (!a.paid) return "Delivered · review and pay";
-    if (!a.finished) return "Paid · approve and finish";
+    if (!a.paid) return "Accepted · pay the freelancer";
+    if (!a.delivered) return "Paid · freelancer is working";
+    if (!a.finished) return "Delivered · rate and finish";
     return "Completed";
   }
   if (!a) return "";
   if (!a.taken) return "Assigned to you · accept the work";
-  if (!a.delivered) return "Working · deliver before the deadline";
-  if (!a.paid) return "Delivered · waiting for the owner to pay";
-  if (!a.finished) return "Paid · waiting for the owner to finish";
+  if (!a.paid) return "Send your QR to the owner to get paid";
+  if (!a.delivered) return "Paid · deliver before the deadline";
+  if (!a.finished) return "Delivered · waiting for the owner to finish";
   return `${formatINR(w.amount)} earned`;
 };
 
@@ -60,8 +61,8 @@ const MiniFlow = ({ work }) => {
   if (!a) return null;
   const steps = [
     ["Taken", a.taken],
-    ["Delivered", a.delivered],
     ["Paid", a.paid],
+    ["Delivered", a.delivered],
     ["Finished", a.finished],
   ];
   return (
@@ -83,6 +84,7 @@ const MyFreelanceWork = ({ title = "My Freelance Work" }) => {
 
   const [tab, setTab] = useState(isVendor ? "posted" : "assigned");
   const [busy, setBusy] = useState("");
+  const [pickerId, setPickerId] = useState(null); // work whose freelancer list is open
   const [error, setError] = useState({ id: null, text: "" });
 
   const posted = useMemo(() => works.filter((w) => isOwner(w, user)), [works, user]);
@@ -257,6 +259,29 @@ const MyFreelanceWork = ({ title = "My Freelance Work" }) => {
                     )}
                   </div>
                 )}
+                {isOwner(w, user) && !w.assignment?.paid && (
+                  <div style={{ width: "100%", marginTop: 10 }}>
+                    <button
+                      type="button"
+                      className="fl-btn fl-btn-outline"
+                      aria-expanded={pickerId === w.id}
+                      onClick={() => setPickerId(pickerId === w.id ? null : w.id)}
+                    >
+                      {pickerId === w.id ? "Hide freelancers" : w.assignment ? "Change freelancer" : "Assign freelancer"}
+                    </button>
+                    {pickerId === w.id && (
+                      <FreelancerPicker
+                        work={w}
+                        onAssigned={(assignment) => {
+                          updateWork(w.id, (old) => ({ ...old, assignment }));
+                          reload({ silent: true });
+                        }}
+                      />
+                    )}
+                  </div>
+                )}
+                <WorkFollowUp work={w} user={user} />
+
 
                 {error.id === w.id && (
                   <div className="fl-alert" role="alert">

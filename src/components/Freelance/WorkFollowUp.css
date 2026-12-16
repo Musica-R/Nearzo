@@ -1,0 +1,47 @@
+.wf {
+    margin-top: 10px;
+    display: grid;
+    gap: 8px;
+    justify-items: start;
+}
+
+.wf textarea {
+    width: 100%;
+    min-height: 70px;
+    padding: 8px;
+    border: 1px solid #d0d5dd;
+    border-radius: 8px;
+    font: inherit;
+}
+
+.wf-star {
+    border: 0;
+    background: none;
+    font-size: 26px;
+    color: #ff6b35;
+    cursor: pointer;
+}
+
+.fw-form {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    margin-bottom: 20px;
+}
+
+.fw-form label {
+    display: grid;
+    gap: 4px;
+}
+
+.fw-form input {
+    padding: 10px;
+    border: 1px solid #d0d5dd;
+    border-radius: 8px;
+}
+
+.fw-form p,
+.fw-form button {
+    grid-column: 1 / -1;
+    justify-self: start;
+}

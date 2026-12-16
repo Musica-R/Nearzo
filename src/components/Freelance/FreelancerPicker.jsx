@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
 import { useSelector } from "react-redux";
 import { UserCheck } from "lucide-react";
-import { assignFreelancerToWork, fetchAssignmentsForWork } from "../../api/freelancerApi";
+import { assignFreelancerToWork, reassignWork, fetchAssignmentsForWork } from "../../api/freelancerApi";
 import { useFreelancers } from "../../hooks/useFreelance";
+import FreelancerMeta from "./FreelancerMeta";
 import { apiMessage, normalizeAssignment } from "../../utils/freelancer";
 import "./Freelance.css";
 import "./FreelancerExtras.css";
@@ -19,8 +20,7 @@ const initials = (n = "") =>
  *   GET /freelancer-assignments?freelancer_work_id=<id>
  * and that fresh record is what goes on screen.
  *
- * Before anyone is assigned: the first 5 freelancer profiles are shown
- * (a button shows the rest, and search appears with them).
+ * Before anyone is assigned: only the top 5 freelancers by rating are shown.
  * After the owner assigns someone: ONLY the assigned freelancer's profile is
  * shown - the other freelancers (and their images) are hidden. Until the
  * freelancer accepts, "Change freelancer" brings the list back.
@@ -42,7 +42,7 @@ const FreelancerPicker = ({ work, onAssigned }) => {
   const [busyId, setBusyId] = useState("");
   const [error, setError] = useState("");
 
-  const locked = !!work.assignment?.taken;
+  const locked = !!work.assignment?.paid; // can change until payment
   const currentId = work.assignment?.freelancerId || "";
 
   // the assigned freelancer: from the list (has the image), else from the assignment itself
@@ -51,11 +51,14 @@ const FreelancerPicker = ({ work, onAssigned }) => {
     return people.find((p) => p.id === currentId) || work.assignment?.freelancer || null;
   }, [people, currentId, work.assignment]);
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return people;
-    return people.filter((p) => `${p.name} ${p.phone} ${p.email}`.toLowerCase().includes(q));
-  }, [people, query]);
+  // only the top 5: highest rating first, then most completed works
+  const filtered = useMemo(
+    () =>
+      [...people]
+        .sort((a, b) => (b.rating || 0) - (a.rating || 0) || (b.completed || 0) - (a.completed || 0))
+        .slice(0, 5),
+    [people]
+  );
 
   const searching = query.trim().length > 0;
   const visible = showAll || searching ? filtered : filtered.slice(0, PREVIEW_COUNT);
@@ -68,10 +71,9 @@ const FreelancerPicker = ({ work, onAssigned }) => {
     setError("");
     setBusyId(person.id);
     try {
-      const res = await assignFreelancerToWork({
-        freelancer_work_id: work.id,
-        user_id: person.id,
-      });
+      const res = currentId
+        ? await reassignWork({ freelancer_work_id: work.id, old_user_id: currentId, new_user_id: person.id })
+        : await assignFreelancerToWork({ freelancer_work_id: work.id, user_id: person.id });
       const body = res.data?.data ?? res.data ?? {};
       const posted = body.assignment ?? body;
 
@@ -114,9 +116,9 @@ const FreelancerPicker = ({ work, onAssigned }) => {
       </h3>
       <p className="fl-action-note">
         {locked
-          ? "The freelancer has accepted this work, so it can't be changed now."
+          ? "This work has been paid, so it can't be changed now."
           : currentId
-          ? "Waiting for the freelancer to accept. You can still change who does it."
+          ? "You can still change who does it."
           : "Choose a freelancer. They will get this work to accept."}
       </p>
 
@@ -132,7 +134,7 @@ const FreelancerPicker = ({ work, onAssigned }) => {
               {assignedPerson.phone && <small>{assignedPerson.phone}</small>}
             </span>
             <span className="fl-status fl-status-green">
-              <i aria-hidden="true" /> {locked ? "Accepted" : "Assigned"}
+              <i aria-hidden="true" /> {work.assignment?.taken ? "Accepted" : "Assigned"}
             </span>
           </li>
         </ul>
@@ -187,6 +189,7 @@ const FreelancerPicker = ({ work, onAssigned }) => {
                     >
                       {busyId === p.id ? "Assigning…" : currentId ? "Change" : "Assign"}
                     </button>
+                    <FreelancerMeta person={p} />
                   </li>
                 ))}
             </ul>

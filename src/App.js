@@ -7,6 +7,7 @@ import VendorProfile from "./pages/VendorProfile/VendorProfile";
 import NearbyStall from "./pages/NearbyStall/NearbyStall";
 import BecomeVendor from "./pages/BecomeVendor/BecomeVendor";
 import ProfileRouter from "./pages/Profile/ProfileRouter";
+import FreelanceWorkPage from "./pages/Profile/FreelanceWorkPage";
 import Login from "./pages/Login/Login";
 import Register from "./pages/Register/Register";
 import Vendors from "./components/Vendors/Vendors";
@@ -53,6 +54,7 @@ function App() {
           />
 
           <Route path="/profile" element={<ProfileRouter />} />
+          <Route path="/profile/freelance-work" element={<FreelanceWorkPage />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/verify-otp" element={<VerifyOtp />} />

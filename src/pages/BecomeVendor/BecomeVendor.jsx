@@ -374,6 +374,7 @@ const BecomeVendor = () => {
     if (form.type !== "freelancer") fd.append("type", TAB_API_TYPE[form.type]);
 
     if (form.type === "freelancer") {
+      fd.append("role", "vendor");
       fd.append("work_title", form.work_title);
       fd.append("category", form.work_category);
       if (form.company_name) fd.append("company_name", form.company_name);

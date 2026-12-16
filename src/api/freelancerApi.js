@@ -60,3 +60,7 @@ export const submitFreelancerProfile = (payload) => api.post("/freelancer-profil
 // GET /freelancer-profiles?user_id=15  -> the proposals of ONE freelancer
 // GET /freelancer-profiles             -> every proposal (the vendor's profile filters them to its own works)
 export const fetchFreelancerProfiles = (params = {}) => api.get("/freelancer-profiles", { params });
+export const rateWork = (payload) => api.post("/rate-work", payload);
+export const storeTicket = (payload) => api.post("/ticket-store", payload);
+export const updateProfile = (payload) => api.post("/update-profile", payload);
+export const reassignWork = (payload) => api.post("/reassign-work", payload);

@@ -4,6 +4,7 @@ import { FaWhatsapp } from "react-icons/fa6";
 import { updateAssignmentStatus } from "../../api/freelancerApi";
 import { toWhatsAppUrl } from "../../utils/booking";
 import { FLAG_ROWS, apiMessage, isAssignedTo, isOwner } from "../../utils/freelancer";
+import WorkFollowUp from "./WorkFollowUp";
 import "./Freelance.css";
 import "./FreelancerExtras.css";
 import "./FreelanceFlow.css";
@@ -26,9 +27,9 @@ import "./FreelanceFlow.css";
 // flags that depend on a flag: undo of a flag is blocked once one of these is done
 // order of the flow: taken -> delivered -> paid -> finished
 const DEPENDENTS = {
-  taken: ["delivered", "paid", "finished"],
-  delivered: ["paid", "finished"],
-  paid: ["finished"],
+  taken: ["paid", "delivered", "finished"],
+  paid: ["delivered", "finished"],
+  delivered: ["finished"],
 };
 
 const AssignmentChecklist = ({ work, user, onChange }) => {
@@ -84,7 +85,7 @@ const AssignmentChecklist = ({ work, user, onChange }) => {
           </span>
           <div>
             <strong>This work is assigned to you</strong>
-            <p>Accept it to start, deliver before the deadline, and the owner pays once the work is delivered.</p>
+            <p>Accept it to start, send your payment QR to the owner on WhatsApp, and deliver after you are paid.</p>
           </div>
           <button
             type="button"
@@ -101,8 +102,8 @@ const AssignmentChecklist = ({ work, user, onChange }) => {
         <>
           <p className="fl-role-note">
             {role === "freelancer"
-              ? "Your steps: accept the work, then deliver it."
-              : "Your steps: after the work is delivered, pay for it, then approve and finish."}
+              ? "Your steps: accept the work, get paid, then deliver it."
+              : "Your steps: pay once it is accepted, then rate and finish after delivery."}
           </p>
 
           <ul className="fl-check-list">
@@ -155,6 +156,8 @@ const AssignmentChecklist = ({ work, user, onChange }) => {
           </ul>
         </>
       )}
+
+      <WorkFollowUp work={work} user={user} />
 
       {chatHref && (
         <a

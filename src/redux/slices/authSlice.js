@@ -91,6 +91,10 @@ const authSlice = createSlice({
     otpVerified: false,
   },
   reducers: {
+    updateUser: (state, action) => {
+      state.user = { ...state.user, ...action.payload };
+      localStorage.setItem("lokal_user", JSON.stringify(state.user));
+    },
     logout: (state) => {
       // Logout wipes the saved location (this user's AND the guest one)
       // so the location popup asks again on the next login.

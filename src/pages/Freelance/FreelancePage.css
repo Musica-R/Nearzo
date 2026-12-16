@@ -1,0 +1,252 @@
+/* Same look as the profile page: soft grey page, white cards, no gradients */
+.fp {
+    background: #f6f7fb;
+    padding: 28px 0 64px;
+}
+
+.fp-hero {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 24px;
+    padding: 28px 32px;
+    border: 1px solid #e4e8f0;
+    border-top: 8px solid #14213d;
+    border-radius: 20px;
+    background: #fff;
+    box-shadow: 0 6px 18px rgba(20, 33, 61, 0.05);
+}
+
+.fp-hero h1 {
+    margin: 8px 0;
+    font-size: clamp(1.6rem, 3.5vw, 2.2rem);
+    color: #14213d;
+}
+
+.fp-hero h1 span,
+.fp-eyebrow {
+    color: #e85a2a;
+}
+
+.fp-hero p {
+    margin: 0 0 18px;
+    color: #667085;
+}
+
+.fp-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+}
+
+.fp-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.fp .fp-light {
+    background: #fff;
+    border: 1px solid #e4e8f0;
+    color: #14213d;
+}
+
+.fp-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 0;
+}
+
+.fp-stats div {
+    min-width: 110px;
+    padding: 16px 18px;
+    border-radius: 14px;
+    background: #f6f7fb;
+}
+
+.fp-stats dt {
+    font-size: 0.78rem;
+    color: #667085;
+}
+
+.fp-stats dd {
+    margin: 4px 0 0;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #14213d;
+}
+
+.fp-steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 14px;
+    margin: 20px 0 24px;
+    padding: 0;
+    list-style: none;
+}
+
+.fp-steps li {
+    display: grid;
+    gap: 6px;
+    align-content: start;
+    padding: 18px;
+    background: #fff;
+    border: 1px solid #e4e8f0;
+    border-radius: 16px;
+}
+
+.fp-steps svg {
+    color: #ff6b35;
+}
+
+.fp-steps span {
+    font-size: 0.85rem;
+    color: #667085;
+}
+
+/* sidebar and works share one screen-high row; each scrolls on its own */
+.fp-layout {
+    display: grid;
+    grid-template-columns: 340px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 24px;
+    height: calc(100vh - 110px);
+    min-height: 520px;
+    margin-bottom: 40px;
+    scroll-margin-top: 90px;
+}
+
+.fp-filters,
+.fp-results {
+    min-height: 0;
+    overflow-y: auto;
+    background: #fff;
+    border: 1px solid #e4e8f0;
+    border-radius: 18px;
+    scrollbar-width: thin;
+}
+
+.fp-filters {
+    padding: 22px;
+}
+
+.fp-filters h3 {
+    margin: 22px 0 10px;
+    font-size: 0.9rem;
+    color: #14213d;
+}
+
+.fp-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 14px;
+    border: 1px solid #e4e8f0;
+    border-radius: 12px;
+}
+
+.fp-search input {
+    width: 100%;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    font: inherit;
+}
+
+.fp-search:focus-within {
+    border-color: #ff6b35;
+}
+
+.fp-options {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.fp-option {
+    padding: 11px 14px;
+    border: 0;
+    border-radius: 12px;
+    background: none;
+    text-align: left;
+    font-size: 0.92rem;
+    color: #344054;
+    cursor: pointer;
+}
+
+.fp-option:hover {
+    background: #f6f7fb;
+}
+
+.fp-option.is-active {
+    background: #fff1ea;
+    color: #c4460f;
+    font-weight: 600;
+}
+
+.fp-results {
+    padding: 0 20px 24px;
+}
+
+.fp-head {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin: 0 -20px 16px;
+    padding: 16px 20px;
+    background: #fff;
+    border-bottom: 1px solid #e4e8f0;
+}
+
+.fp-head h2 {
+    margin: 0;
+    font-size: 1.3rem;
+    color: #14213d;
+}
+
+.fp-head small {
+    margin-left: 6px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: #fff1ea;
+    color: #c4460f;
+    font-size: 0.8rem;
+}
+
+.fp-results .fl-grid {
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+}
+
+/* phones and tablets: stack, and let the page itself scroll */
+@media (max-width: 860px) {
+    .fp-layout {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: none;
+        height: auto;
+    }
+
+    .fp-filters,
+    .fp-results {
+        overflow: visible;
+    }
+
+    .fp-head {
+        position: static;
+    }
+
+    .fp-options {
+        flex-direction: row;
+        flex-wrap: wrap;
+    }
+
+    .fp-hero {
+        padding: 22px 18px;
+    }
+}

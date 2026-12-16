@@ -52,8 +52,9 @@
     linear-gradient(115deg, var(--pf-ink) 0%, var(--pf-ink-soft) 100%);
 }
 
-.profile-header > * {
-  position: relative; /* keep content above the cover */
+.profile-header>* {
+  position: relative;
+  /* keep content above the cover */
 }
 
 .profile-avatar {
@@ -313,7 +314,7 @@
   color: #fff;
 }
 
-.profile-links a > span:nth-child(2) {
+.profile-links a>span:nth-child(2) {
   flex: 1;
   min-width: 0;
 }
@@ -381,6 +382,7 @@
 }
 
 @media (max-width: 420px) {
+
   /* avatar on top, name below, so long names get the full width */
   .profile-header {
     flex-direction: column;
@@ -393,10 +395,184 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .profile-links a,
   .profile-link-go,
   .profile-link-ico,
   .profile-header .profile-logout {
     transition: none;
+  }
+}
+
+/* ===== Freelancer sections (work list, skill form, rating, ticket) ===== */
+.profile-page .container>p>a {
+  display: inline-block;
+  padding: 8px 16px;
+  border: 1px solid var(--pf-line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--pf-ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.profile-page .container>section {
+  margin-bottom: 24px;
+}
+
+.profile-page .mf-card {
+  padding: 24px;
+  background: #fff;
+  border: 1px solid var(--pf-line);
+  border-radius: 18px;
+  box-shadow: 0 6px 18px rgba(20, 33, 61, 0.05);
+}
+
+.profile-page .mf-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.profile-page .mf-head h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--pf-ink);
+}
+
+.profile-page .mf-post {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: var(--pf-primary-tint);
+  color: var(--color-primary-darker, #c4460f);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.profile-page .mf-stats {
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.profile-page .mf-stats>div {
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--pf-soft);
+  text-align: left;
+}
+
+.profile-page .mf-stats strong {
+  display: block;
+  font-size: 1.35rem;
+  color: var(--pf-ink);
+}
+
+.profile-page .mf-stats>div:last-child {
+  background: var(--pf-ink);
+}
+
+.profile-page .mf-stats>div:last-child * {
+  color: #fff;
+}
+
+.profile-page .mf-list {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.profile-page .mf-item {
+  padding: 16px;
+  border: 1px solid var(--pf-line);
+  border-radius: 16px;
+  background: #fff;
+}
+
+.profile-page .mf-item.is-attn {
+  border-color: var(--pf-primary);
+  box-shadow: inset 4px 0 0 var(--pf-primary);
+}
+
+/* skill form */
+.profile-page .fw-form {
+  gap: 16px;
+  margin-bottom: 0;
+}
+
+.profile-page .fw-form label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--pf-text);
+}
+
+.profile-page .fw-form input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 44px;
+  border-color: var(--pf-line);
+  border-radius: 12px;
+  background: var(--pf-soft);
+  font: inherit;
+  font-weight: 400;
+}
+
+.profile-page .fw-form input:focus,
+.profile-page .wf textarea:focus {
+  outline: 2px solid var(--pf-primary);
+  outline-offset: 1px;
+  background: #fff;
+}
+
+/* rating and ticket */
+.profile-page .wf:not(:empty) {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--pf-line);
+}
+
+.profile-page .wf>div {
+  width: 100%;
+}
+
+.profile-page .wf>p {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--pf-primary-tint);
+  color: var(--pf-ink);
+  font-size: 0.88rem;
+}
+
+.profile-page .wf textarea {
+  box-sizing: border-box;
+  margin: 6px 0;
+  border-color: var(--pf-line);
+  border-radius: 12px;
+}
+
+.profile-page .wf-star {
+  padding: 0 3px;
+}
+
+@media (max-width: 640px) {
+  .profile-page .mf-card {
+    padding: 16px;
+  }
+
+  .profile-page .mf-stats {
+    grid-template-columns: repeat(2, 1fr) !important;
   }
 }
