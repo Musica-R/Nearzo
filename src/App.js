@@ -32,7 +32,8 @@ function App() {
   // NOTE: the old `localStorage.removeItem("lokal_location")` line is removed.
   // It ran on every render and wiped the saved location.
 
-  // localStorage.removeItem("lk_athued");
+  // localStorage.removeItem("token");
+  // localStorage.clear();
 
   return (
     <div className="app-shell">

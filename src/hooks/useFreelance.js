@@ -1,13 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   fetchAssignmentsForWork,
+  fetchFreelancerCategories,
   fetchFreelancerWorks,
   fetchFreelancers,
+  fetchUserProfile,
 } from "../api/freelancerApi";
 import {
   apiMessage,
   normalizeAssignment,
+  normalizeCategory,
   normalizePerson,
+  normalizeUserProfile,
   normalizeWork,
   rememberAssignment,
 } from "../utils/freelancer";
@@ -138,6 +142,57 @@ export const useFreelancers = (enabled = true) => {
   }, [enabled]);
 
   return { people, loading, error };
+};
+
+/**
+ * Work categories from GET /freelancer-categories (only the active ones).
+ *   { categories: [{ id, name, image }], loading, error }
+ * enabled=false skips the request (e.g. a form tab that is not open).
+ */
+export const useFreelancerCategories = (enabled = true) => {
+  const [categories, setCategories] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!enabled) return undefined;
+    let ignore = false;
+    setLoading(true);
+    setError("");
+    fetchFreelancerCategories()
+      .then((res) => {
+        if (ignore) return;
+        setCategories(listFrom(res.data).map(normalizeCategory).filter(Boolean));
+      })
+      .catch((err) => !ignore && setError(apiMessage(err, "Could not load the categories.")))
+      .finally(() => !ignore && setLoading(false));
+    return () => {
+      ignore = true;
+    };
+  }, [enabled]);
+
+  return { categories, loading, error };
+};
+
+/** One user's saved profile (GET /user-profile-list): position, links, mobile, location ... */
+export const useUserProfile = (userId) => {
+  const [profile, setProfile] = useState(null);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!userId) return undefined;
+    let ignore = false;
+    setLoading(true);
+    fetchUserProfile(userId)
+      .then((res) => !ignore && setProfile(normalizeUserProfile(res.data)))
+      .catch(() => !ignore && setProfile(null))
+      .finally(() => !ignore && setLoading(false));
+    return () => {
+      ignore = true;
+    };
+  }, [userId]);
+
+  return { profile, loading };
 };
 
 export default useFreelanceWorks;

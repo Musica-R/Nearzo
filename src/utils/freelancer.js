@@ -8,26 +8,44 @@
 /* Lookups                                                             */
 /* ------------------------------------------------------------------ */
 
-// Exactly the values the API accepts for `category`.
-export const WORK_CATEGORIES = [
-  "Design & Posters",
-  "Website & App",
-  "Video & Photo",
-  "Writing",
-  "Marketing",
-  "Other",
-];
-
-// category label -> key of the picture in assets/freelance
-const THUMB_KEY = {
-  "Design & Posters": "design",
-  "Website & App": "web",
-  "Video & Photo": "video",
-  Writing: "writing",
-  Marketing: "marketing",
-  Other: "other",
+// The work categories now come from GET /freelancer-categories (see useFreelancerCategories
+// in hooks/useFreelance.js) - there is no fixed list here any more.
+// { id, name, image, status } -> { id, name, image }   (inactive ones are dropped)
+export const normalizeCategory = (raw) => {
+  if (!raw || typeof raw !== "object" || !raw.name) return null;
+  if (raw.status && String(raw.status).toLowerCase() !== "active") return null;
+  return { id: String(raw.id), name: String(raw.name), image: mediaUrl(raw.image) };
 };
-export const thumbKey = (category) => THUMB_KEY[category] || "other";
+
+// category name -> key of the picture in assets/freelance (design, web, video, writing,
+// marketing, other). Matched on words in the name so a new category still gets a picture.
+export const thumbKey = (category) => {
+  const n = String(category || "").toLowerCase();
+  if (/design|poster|logo|graphic/.test(n)) return "design";
+  if (/web|app|software|code|develop/.test(n)) return "web";
+  if (/video|photo|reel|film|edit/.test(n)) return "video";
+  if (/writ|content|blog|translat/.test(n)) return "writing";
+  if (/market|seo|social|ads?\b/.test(n)) return "marketing";
+  return "other";
+};
+
+// GET /user-profile-list  data -> the fields the screens use
+export const normalizeUserProfile = (body) => {
+  const raw = body?.data && !Array.isArray(body.data) ? body.data : body;
+  if (!raw || typeof raw !== "object" || raw.id == null) return null;
+  return {
+    id: String(raw.id),
+    name: raw.name || "",
+    email: raw.email || "",
+    phone: raw.mobile_number || "",
+    position: raw.position || "",
+    location: raw.location || "",
+    linkedin: raw.linkedin_link || "",
+    portfolio: raw.portfolio_link || "",
+    github: raw.github_link || "",
+    image: mediaUrl(raw.profile_image),
+  };
+};
 
 export const formatINR = (n) =>
   `₹${Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
@@ -131,6 +149,12 @@ const rawAssignmentOf = (raw) => {
   return null;
 };
 
+// category: { id, name, ... } | "Writing" | null  ->  "Writing"
+const categoryName = (c) => {
+  const name = typeof c === "string" ? c : c?.name;
+  return String(name || "").trim() || "Other";
+};
+
 /**
  * Work shape used by the screens (API fields -> readable names):
  *   work_title -> title, company_name -> company, amount -> amount (number),
@@ -139,13 +163,19 @@ const rawAssignmentOf = (raw) => {
 export const normalizeWork = (raw) => ({
   id: String(raw.id),
   ownerId: String(raw.user_id ?? ""),
+  ownerRole: String(raw.role || "").toLowerCase(),
   ownerName: raw.user?.name || raw.owner?.name || raw.owner_name || "",
   title: raw.work_title || "Untitled work",
-  category: raw.category || "Other",
+  // API now sends category as an object { id, name, ... } (plus category_id);
+  // an older plain string still works.
+  categoryId: raw.category_id ?? raw.category?.id ?? null,
+  category: categoryName(raw.category),
   company: raw.company_name || "",
   description: raw.description || "",
   amount: Number(raw.amount) || 0,
   deadline: raw.deadline || null,
+  // rating of the work from GET /freelancer-works (null = not rated yet)
+  rating: raw.rating === null || raw.rating === undefined || raw.rating === "" ? null : Number(raw.rating) || null,
   whatsapp: raw.whatsapp_number || "",
   image: mediaUrl(raw.profile_image),
   status: String(raw.status || "active").toLowerCase(),
@@ -211,7 +241,7 @@ export const FLAG_ROWS = [
     doneLabel: "Work delivered",
     hint: "Freelancer sends the final work to the owner",
     action: "Mark as delivered",
-    needs: "paid",
+    needs: "taken",
   },
   {
     field: "paid",
@@ -220,7 +250,7 @@ export const FLAG_ROWS = [
     doneLabel: "Payment done",
     hint: "Owner checks the delivered work and pays the amount",
     action: "Mark as paid",
-    needs: "taken",
+    needs: "delivered",
   },
   {
     field: "finished",
@@ -229,7 +259,7 @@ export const FLAG_ROWS = [
     doneLabel: "Work finished",
     hint: "Owner approves the work and closes it",
     action: "Approve & finish",
-    needs: "delivered",
+    needs: "paid",
   },
 ];
 

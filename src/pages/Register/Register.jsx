@@ -29,8 +29,12 @@ const typeName = (item) => String(typeof item === "string" ? item : item?.type ?
 const V_FREELANCER = "v-freelancer";
 
 const isAlreadyVerified = (msg = "") => /already verified/i.test(msg);
-const looksLikeExistingEmail = (payload) =>
-  !!payload?.errors?.email?.length || /already|exist|taken|registered/i.test(payload?.message || "");
+const looksLikeExistingEmail = (payload) => {
+  const msg = payload?.message || "";
+  if (payload?.errors?.email?.length) return true;
+  if (/mobile|phone/i.test(msg)) return false; // duplicate mobile number is NOT an existing email
+  return /already|exist|taken|registered/i.test(msg);
+};
 
 const VISUAL_IMG =
   "https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=900&q=80&auto=format&fit=crop";

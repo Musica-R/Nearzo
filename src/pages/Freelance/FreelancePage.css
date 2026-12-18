@@ -4,6 +4,13 @@
     padding: 28px 0 64px;
 }
 
+/* the base .fl-page uses overflow-x:hidden, which breaks position:sticky.
+   "clip" blocks sideways overflow the same way without making a scroll container */
+.fl-page.fp {
+    overflow: visible;
+    overflow-x: clip;
+}
+
 .fp-hero {
     display: flex;
     flex-wrap: wrap;
@@ -107,30 +114,34 @@
     color: #667085;
 }
 
-/* sidebar and works share one screen-high row; each scrolls on its own */
+/* sidebar stays fixed (sticky) while the works scroll with the page - no inner scroll bar */
 .fp-layout {
     display: grid;
     grid-template-columns: 340px minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr);
+    align-items: start;
     gap: 24px;
-    height: calc(100vh - 110px);
-    min-height: 520px;
     margin-bottom: 40px;
     scroll-margin-top: 90px;
 }
 
 .fp-filters,
 .fp-results {
-    min-height: 0;
-    overflow-y: auto;
     background: #fff;
     border: 1px solid #e4e8f0;
     border-radius: 18px;
-    scrollbar-width: thin;
 }
 
 .fp-filters {
+    position: sticky;
+    top: 90px; /* keeps it just below the site header; change if your header is taller/shorter */
     padding: 22px;
+    max-height: calc(100vh - 110px);
+    overflow-y: auto; /* only if the filters are taller than the screen */
+    scrollbar-width: none;
+}
+
+.fp-filters::-webkit-scrollbar {
+    display: none;
 }
 
 .fp-filters h3 {
@@ -188,13 +199,11 @@
 }
 
 .fp-results {
+    min-width: 0;
     padding: 0 20px 24px;
 }
 
 .fp-head {
-    position: sticky;
-    top: 0;
-    z-index: 2;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -203,6 +212,7 @@
     padding: 16px 20px;
     background: #fff;
     border-bottom: 1px solid #e4e8f0;
+    border-radius: 18px 18px 0 0;
 }
 
 .fp-head h2 {
@@ -220,25 +230,39 @@
     font-size: 0.8rem;
 }
 
+/* works grid: 3 cards in a row on desktop, 2 on tablets, 1 on phones */
 .fp-results .fl-grid {
-    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+    align-items: stretch;
 }
 
-/* phones and tablets: stack, and let the page itself scroll */
+.fp-results .fl-grid > * {
+    min-width: 0;
+}
+
+@media (max-width: 1180px) {
+    .fp-results .fl-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    .fp-results .fl-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* phones and tablets: stack, sidebar is no longer sticky */
 @media (max-width: 860px) {
     .fp-layout {
         grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: none;
-        height: auto;
     }
 
-    .fp-filters,
-    .fp-results {
-        overflow: visible;
-    }
-
-    .fp-head {
+    .fp-filters {
         position: static;
+        max-height: none;
+        overflow: visible;
     }
 
     .fp-options {

@@ -24,7 +24,7 @@ const Hero = () => {
       {/* ---------- Left: photo column ---------- */}
       <div className="lk-hero-image-col">
         <img
-          src="/assets/nearzo2.webp"
+          src="/assets/Homenew.png"
           alt="Professional cleaner at work"
           className="lk-hero-image"
           fetchPriority="high"

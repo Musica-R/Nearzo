@@ -5,6 +5,7 @@ import { updateAssignmentStatus } from "../../api/freelancerApi";
 import { toWhatsAppUrl } from "../../utils/booking";
 import { FLAG_ROWS, apiMessage, isAssignedTo, isOwner } from "../../utils/freelancer";
 import WorkFollowUp from "./WorkFollowUp";
+import PayQrModal from "./PayQrModal";
 import "./Freelance.css";
 import "./FreelancerExtras.css";
 import "./FreelanceFlow.css";
@@ -13,12 +14,15 @@ import "./FreelanceFlow.css";
  * Progress of an assigned work, split by person.
  *
  *   FREELANCER sees and presses :  Accept work  ->  Mark as delivered
- *   OWNER      sees and presses :  Mark as paid (after delivery) ->  Approve & finish
+ *   OWNER      sees and presses :  Mark as paid (only after delivery) ->  Approve & finish
  *
  * The other person's steps are only shown as a read-only status line,
  * never as a button. The owner of a work can never accept it (isAssignedTo
  * is false for the owner), so "Accept work" is only ever shown to the
  * freelancer the owner assigned.
+ *
+ * When the owner presses "Mark as paid" a popup opens first: ask the freelancer for the payment
+ * QR code on WhatsApp, pay, then confirm. Only the confirm button saves "paid".
  *
  * Every press calls POST /freelancer-update-assignment-status.
  * onChange(workId, patchFn) lets the parent update its list on screen.
@@ -27,14 +31,15 @@ import "./FreelanceFlow.css";
 // flags that depend on a flag: undo of a flag is blocked once one of these is done
 // order of the flow: taken -> delivered -> paid -> finished
 const DEPENDENTS = {
-  taken: ["paid", "delivered", "finished"],
-  paid: ["delivered", "finished"],
-  delivered: ["finished"],
+  taken: ["delivered", "paid", "finished"],
+  delivered: ["paid", "finished"],
+  paid: ["finished"],
 };
 
 const AssignmentChecklist = ({ work, user, onChange }) => {
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const [payOpen, setPayOpen] = useState(false);
   const a = work.assignment;
   if (!a) return null;
 
@@ -47,7 +52,7 @@ const AssignmentChecklist = ({ work, user, onChange }) => {
     setError("");
     if (a.id == null) {
       setError("This assignment has no id yet. Please refresh the page and try again.");
-      return;
+      return false;
     }
     setBusy(row.field);
     try {
@@ -56,11 +61,36 @@ const AssignmentChecklist = ({ work, user, onChange }) => {
         ...w,
         assignment: { ...w.assignment, [row.field]: next === 1 },
       }));
+      return true;
     } catch (err) {
       setError(apiMessage(err));
+      return false;
     } finally {
       setBusy("");
     }
+  };
+
+  const paidRow = FLAG_ROWS.find((r) => r.field === "paid");
+
+  const closePay = () => {
+    setPayOpen(false);
+    setError("");
+  };
+
+  // the owner confirmed in the popup: save "paid", then close it
+  const confirmPaid = async () => {
+    const ok = await flip(paidRow);
+    if (ok) setPayOpen(false);
+  };
+
+  // "Mark as paid" opens the QR popup first; every other button (and undo) saves straight away
+  const pressRow = (row, done) => {
+    if (row.field === "paid" && !done && role === "owner") {
+      setError("");
+      setPayOpen(true);
+      return;
+    }
+    flip(row);
   };
 
   const chatHref = freelancer
@@ -85,7 +115,7 @@ const AssignmentChecklist = ({ work, user, onChange }) => {
           </span>
           <div>
             <strong>This work is assigned to you</strong>
-            <p>Accept it to start, send your payment QR to the owner on WhatsApp, and deliver after you are paid.</p>
+            <p>Accept it to start, deliver the work, and send your payment QR to the owner on WhatsApp. The owner pays after delivery.</p>
           </div>
           <button
             type="button"
@@ -102,8 +132,8 @@ const AssignmentChecklist = ({ work, user, onChange }) => {
         <>
           <p className="fl-role-note">
             {role === "freelancer"
-              ? "Your steps: accept the work, get paid, then deliver it."
-              : "Your steps: pay once it is accepted, then rate and finish after delivery."}
+              ? "Your steps: accept the work, then deliver it. The owner pays after delivery."
+              : "Your steps: wait for the delivery, then mark it paid and finish the work."}
           </p>
 
           <ul className="fl-check-list">
@@ -127,7 +157,7 @@ const AssignmentChecklist = ({ work, user, onChange }) => {
                       type="button"
                       className={`fl-btn ${done ? "fl-btn-outline" : "fl-btn-primary"}`}
                       disabled={busy === row.field || blocked}
-                      onClick={() => flip(row)}
+                      onClick={() => pressRow(row, done)}
                     >
                       {busy === row.field ? "Saving…" : done ? "Undo" : row.action}
                     </button>
@@ -171,11 +201,21 @@ const AssignmentChecklist = ({ work, user, onChange }) => {
         </a>
       )}
 
-      {error && (
+      {error && !payOpen && (
         <div className="fl-alert" role="alert" style={{ marginTop: 12 }}>
           {error}
         </div>
       )}
+
+      <PayQrModal
+        open={payOpen}
+        work={work}
+        freelancer={a.freelancer}
+        busy={busy === "paid"}
+        error={error}
+        onClose={closePay}
+        onConfirm={confirmPaid}
+      />
     </div>
   );
 };

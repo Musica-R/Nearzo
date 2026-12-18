@@ -1,0 +1,75 @@
+/* My ratings (profile page). Prefix: mr- */
+.mr-avg {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.86rem;
+  color: var(--fl-muted, #667085);
+}
+
+.mr-avg strong {
+  color: var(--fl-ink, #14213d);
+  font-size: 1rem;
+}
+
+.mr-stars {
+  display: inline-flex;
+  gap: 2px;
+  color: #f5a623;
+}
+
+.mr-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.mr-item {
+  display: grid;
+  gap: 6px;
+  padding: 14px 16px;
+  border: 1px solid var(--fl-line, #e4e8f0);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.mr-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mr-score {
+  font-weight: 700;
+  font-size: 0.86rem;
+}
+
+.mr-date {
+  margin-left: auto;
+  font-size: 0.78rem;
+  color: var(--fl-muted, #667085);
+}
+
+.mr-work {
+  font-size: 0.95rem;
+  color: var(--fl-ink, #14213d);
+}
+
+.mr-review {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: #344054;
+}
+
+.mr-review.is-empty {
+  color: var(--fl-muted, #667085);
+  font-style: italic;
+}
+
+.mr-by {
+  font-size: 0.8rem;
+  color: var(--fl-muted, #667085);
+}

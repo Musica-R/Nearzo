@@ -1,19 +1,23 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
-import { ExternalLink, FileText, Inbox, UserCheck } from "lucide-react";
+import { ExternalLink, FileText, Inbox, MessageCircle, Phone, UserCheck } from "lucide-react";
 import {
   assignFreelancerToWork,
   fetchAssignmentsForWork,
   fetchFreelancerProfiles,
 } from "../../api/freelancerApi";
-import useFreelanceWorks from "../../hooks/useFreelance";
+import useFreelanceWorks, { useFreelancers } from "../../hooks/useFreelance";
 import { apiMessage, formatINR, isOwner, normalizeAssignment } from "../../utils/freelancer";
 import { normalizeProposals } from "../../utils/proposals";
+import Pagination from "../Freelance/Pagination";
+import { toWhatsAppUrl } from "../../utils/booking";
 import "../Freelance/Freelance.css";
 import "../Freelance/FreelancerExtras.css";
 import "./MyFreelanceWork.css";
 import "./WorkProposals.css";
+
+const PAGE_SIZE = 3; // proposals shown on one page
 
 const day = (d) =>
   d ? new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "";
@@ -38,10 +42,15 @@ const WorkProposals = ({ title = "Proposals for my works" }) => {
   const navigate = useNavigate();
   const { works, loading: worksLoading, error: worksError, reload: reloadWorks, updateWork } = useFreelanceWorks();
 
+  // registered freelancers: gives us each freelancer's mobile number (for the WhatsApp chat)
+  const { people } = useFreelancers(true);
+  const phoneById = useMemo(() => new Map(people.map((x) => [x.id, x.phone || ""])), [people]);
+
   const [proposals, setProposals] = useState([]);
   const [propLoading, setPropLoading] = useState(true);
   const [propError, setPropError] = useState("");
   const [workFilter, setWorkFilter] = useState("all");
+  const [page, setPage] = useState(1);
   const [busyId, setBusyId] = useState("");
   const [assignError, setAssignError] = useState({ id: null, text: "" });
 
@@ -75,13 +84,16 @@ const WorkProposals = ({ title = "Proposals for my works" }) => {
 
   const workIdsWithProposals = useMemo(() => [...new Set(mine.map((p) => p.workId))], [mine]);
   const visible = workFilter === "all" ? mine : mine.filter((p) => p.workId === workFilter);
+  const pages = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
+  const current = Math.min(page, pages);
+  const pageItems = visible.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
 
   const assign = async (p, work) => {
     if (!window.confirm(`Assign "${work.title}" to ${p.name}?`)) return;
 
     setAssignError({ id: null, text: "" });
     setBusyId(p.id);
-    const person = { id: p.userId, name: p.name, phone: "", email: p.email, image: p.image };
+    const person = { id: p.userId, name: p.name, phone: phoneById.get(p.userId) || "", email: p.email, image: p.image };
 
     try {
       const res = await assignFreelancerToWork({ freelancer_work_id: work.id, user_id: p.userId });
@@ -119,7 +131,7 @@ const WorkProposals = ({ title = "Proposals for my works" }) => {
   };
 
   return (
-    <section className="mf-card wp-card">
+    <section className="mf-card wp-card" id="wp-section">
       <div className="mf-head">
         <h3>
           <FileText size={18} /> {title}
@@ -130,7 +142,7 @@ const WorkProposals = ({ title = "Proposals for my works" }) => {
       {workIdsWithProposals.length > 1 && (
         <div className="wp-filter">
           <label htmlFor="wp-work">Show proposals for</label>
-          <select id="wp-work" value={workFilter} onChange={(e) => setWorkFilter(e.target.value)}>
+          <select id="wp-work" value={workFilter} onChange={(e) => { setWorkFilter(e.target.value); setPage(1); }}>
             <option value="all">All my works ({mine.length})</option>
             {workIdsWithProposals.map((id) => (
               <option key={id} value={id}>
@@ -167,12 +179,17 @@ const WorkProposals = ({ title = "Proposals for my works" }) => {
         </div>
       ) : (
         <ul className="wp-list">
-          {visible.map((p) => {
+          {pageItems.map((p) => {
             const work = myWorks.get(p.workId);
             const a = work?.assignment;
             const assignedToThis = !!a && a.freelancerId === p.userId;
             const locked = !!a?.taken; // the freelancer accepted: it can't be changed any more
             const busy = busyId === p.id;
+            const phone = phoneById.get(p.userId) || "";
+            const waUrl = toWhatsAppUrl(
+              phone,
+              `Hello ${p.name}, this is ${user?.name || "a vendor"}. I saw your proposal for "${work?.title || `Work #${p.workId}`}" on Thozhaa.`
+            );
 
             return (
               <li key={p.id} className={`wp-item ${assignedToThis ? "is-assigned" : ""}`}>
@@ -206,6 +223,11 @@ const WorkProposals = ({ title = "Proposals for my works" }) => {
                 <div className="wp-meta">
                   {p.language && <span>Languages: {p.language}</span>}
                   {p.email && <a href={`mailto:${p.email}`}>{p.email}</a>}
+                  {phone && (
+                    <a href={`tel:${phone}`}>
+                      <Phone size={12} /> {phone}
+                    </a>
+                  )}
                 </div>
 
                 <div className="wp-foot">
@@ -228,6 +250,17 @@ const WorkProposals = ({ title = "Proposals for my works" }) => {
                   </div>
 
                   <div className="wp-act">
+                    {waUrl && (
+                      <a
+                        href={waUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="fl-btn fl-btn-outline wp-btn"
+                        aria-label={`Chat with ${p.name} on WhatsApp`}
+                      >
+                        <MessageCircle size={15} /> WhatsApp
+                      </a>
+                    )}
                     {assignedToThis && (
                       <span className="fl-status fl-status-green">
                         <i aria-hidden="true" /> {a.taken ? "Accepted" : "Assigned"}
@@ -260,6 +293,10 @@ const WorkProposals = ({ title = "Proposals for my works" }) => {
             );
           })}
         </ul>
+      )}
+
+      {!loading && !error && visible.length > 0 && (
+        <Pagination page={current} pages={pages} onChange={setPage} target="wp-section" />
       )}
     </section>
   );

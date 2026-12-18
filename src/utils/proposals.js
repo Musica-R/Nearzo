@@ -11,7 +11,8 @@
  *     <the freelancer's own proposal text>
  *
  * buildDescription() writes that line, normalizeProposal() reads it back.
- * (If you later add `freelancer_work_id` on the backend, only this file changes.)
+ * The API now also stores `freelance_work_id` (and `deadline`) on the proposal, so that column is
+ * read first and the "[Work #12]" line is only the fallback for older proposals.
  */
 import { mediaUrl } from "./freelancer";
 
@@ -28,6 +29,15 @@ export const dataList = (body) => {
   return [];
 };
 
+// `role` on a proposal is now the account role (vendor / user ...); the job title is `position`.
+// Older proposals stored the job title in `role`, so it is only used when it is not an account role.
+const ACCOUNT_ROLES = ["vendor", "user", "customer", "admin", "freelancer"];
+const jobTitle = (raw) => {
+  if (raw?.position) return String(raw.position);
+  const r = String(raw?.role || "");
+  return ACCOUNT_ROLES.includes(r.toLowerCase()) ? "" : r;
+};
+
 export const normalizeProposal = (raw) => {
   const desc = String(raw?.description || "");
   const m = desc.match(TAG_RE);
@@ -38,14 +48,15 @@ export const normalizeProposal = (raw) => {
     name: raw?.name || raw?.user?.name || "Freelancer",
     email: raw?.user?.email || "",
     image: mediaUrl(raw?.user?.profile_image),
-    role: raw?.role || "",
+    role: jobTitle(raw),
     language: raw?.language || "",
     rate: rate !== null && rate !== undefined && rate !== "" ? Number(rate) : null,
     linkedin: raw?.linkedin_link || "",
     portfolio: raw?.portfolio_link || "",
     github: raw?.github_link || "",
     createdAt: raw?.created_at || null,
-    workId: m ? m[1] : "",
+    workId: raw?.freelance_work_id != null && raw.freelance_work_id !== "" ? String(raw.freelance_work_id) : m ? m[1] : "",
+    deadline: raw?.deadline || null,
     note: (m ? desc.replace(TAG_RE, "") : desc).trim(),
   };
 };

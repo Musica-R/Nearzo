@@ -11,6 +11,7 @@ import { useMemo } from "react";
 
 import { useDispatch, useSelector } from "react-redux";
 import { getCategories } from "../../redux/slices/categorySlice";
+import { useFreelancerCategories } from "../../hooks/useFreelance";
 import { getCities } from "../../redux/slices/citySlice";
 import { getActivityCategories, clearActivityCategories, } from "../../redux/slices/activityCategorySlice";
 import { submitVendorRegistration, resetVendorState } from "../../redux/slices/vendorSlice";
@@ -22,16 +23,6 @@ const TABS = [
   { key: "stall", label: "Nearby Stall", icon: MapPin },
   { key: "job", label: "Post a Job", icon: Briefcase },
   { key: "freelancer", label: "Post Freelance Work", icon: Award },
-];
-
-// Exactly the values the API accepts for the freelancer work `category`
-const WORK_CATEGORIES = [
-  "Design & Posters",
-  "Website & App",
-  "Video & Photo",
-  "Writing",
-  "Marketing",
-  "Other",
 ];
 
 const todayISO = () => new Date().toISOString().slice(0, 10);
@@ -198,7 +189,7 @@ const initialState = {
 
   // freelancer work (POST /freelancer-works)
   work_title: "",
-  work_category: "Design & Posters",
+  work_category_id: "", // chosen from GET /freelancer-categories
   work_description: "",
   amount: "",
   deadline: "",
@@ -263,6 +254,10 @@ const BecomeVendor = () => {
 
   const [form, setForm] = useState(() => ({ ...initialState, type: visibleTabs[0].key }));
   const [fieldErrors, setFieldErrors] = useState({ experience: "", salary: "" });
+
+  // freelancer work categories from the API (only fetched on the "Post Freelance Work" tab)
+  const { categories: workCategories, loading: workCatLoading, error: workCatError } =
+    useFreelancerCategories(form.type === "freelancer");
 
   useEffect(() => {
     dispatch(getCategories());
@@ -376,7 +371,9 @@ const BecomeVendor = () => {
     if (form.type === "freelancer") {
       fd.append("role", "vendor");
       fd.append("work_title", form.work_title);
-      fd.append("category", form.work_category);
+      const chosenCat = workCategories.find((c) => c.id === String(form.work_category_id));
+      fd.append("category_id", form.work_category_id);
+      if (chosenCat) fd.append("category", chosenCat.name); // name too, for older backends
       if (form.company_name) fd.append("company_name", form.company_name);
       fd.append("description", form.work_description);
       fd.append("amount", form.amount);
@@ -897,12 +894,14 @@ const BecomeVendor = () => {
                         <label>
                           <span className="bv-label-text">Category <span className="req">*</span></span>
                           <Field icon={Tag}>
-                            <select name="work_category" value={form.work_category} onChange={handleChange} required>
-                              {WORK_CATEGORIES.map((c) => (
-                                <option key={c} value={c}>{c}</option>
+                            <select name="work_category_id" value={form.work_category_id} onChange={handleChange} required disabled={workCatLoading}>
+                              <option value="">{workCatLoading ? "Loading categories…" : "Select a category"}</option>
+                              {workCategories.map((c) => (
+                                <option key={c.id} value={c.id}>{c.name}</option>
                               ))}
                             </select>
                           </Field>
+                          {workCatError && <small className="req" role="alert">{workCatError}</small>}
                         </label>
 
                         <label>

@@ -1,25 +1,24 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { CheckCircle2, Send, X } from "lucide-react";
-import { fetchFreelancerProfiles, submitFreelancerProfile } from "../../api/freelancerApi";
-import { apiMessage } from "../../utils/freelancer";
-import { buildDescription, isUrl, normalizeProposals } from "../../utils/proposals";
+import { fetchFreelancerProfiles, fetchUserProfile, submitFreelancerProfile } from "../../api/freelancerApi";
+import { apiMessage, normalizeUserProfile } from "../../utils/freelancer";
+import { getUserRole } from "../../utils/role";
+import { buildDescription, normalizeProposals } from "../../utils/proposals";
 import "./ApplyProposal.css";
 
 const EMPTY = {
   name: "",
-  role: "",
+  position: "",
   language: "",
   hourly_rate: "",
+  deadline: "",
   description: "",
-  linkedin_link: "",
-  portfolio_link: "",
-  github_link: "",
 };
 
 /**
  * "Apply for this work" button + proposal form.
- *   POST /freelancer-profile  { user_id, name, description, role, language, hourly_rate, links... }
+ *   POST /freelancer-profile  { user_id, freelance_work_id, deadline, name, description, role (vendor / user, from the saved login), position, language, hourly_rate }
  * On load it reads the freelancer's own proposals
  *   GET /freelancer-profiles?user_id=<me>
  * to (1) show "Proposal sent" when they already applied for this work and
@@ -27,7 +26,11 @@ const EMPTY = {
  */
 const ApplyProposal = ({ work, user }) => {
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ ...EMPTY, name: user?.name || "" });
+  const [form, setForm] = useState({
+    ...EMPTY,
+    name: user?.name || "",
+    deadline: String(work?.deadline || "").slice(0, 10), // starts as the work's own deadline (YYYY-MM-DD)
+  });
   const [mine, setMine] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -36,29 +39,24 @@ const ApplyProposal = ({ work, user }) => {
   useEffect(() => {
     if (!user?.id) return undefined;
     let ignore = false;
-    fetchFreelancerProfiles({ user_id: user.id })
-      .then((res) => {
+    // 1) the saved profile  GET /user-profile-list?user_id=<me>   (name, position -> role)
+    // 2) the last proposal  GET /freelancer-profiles?user_id=<me> (language, rate - only fills what is still empty)
+    Promise.allSettled([fetchUserProfile(user.id), fetchFreelancerProfiles({ user_id: user.id })]).then(
+      ([profileRes, proposalsRes]) => {
         if (ignore) return;
-        const list = normalizeProposals(res.data);
-        setMine(list);
+        const p = profileRes.status === "fulfilled" ? normalizeUserProfile(profileRes.value.data) : null;
+        const list = proposalsRes.status === "fulfilled" ? normalizeProposals(proposalsRes.value.data) : [];
         const last = list[0];
-        if (last) {
-          // only fill what is still empty
-          setForm((f) => ({
-            ...f,
-            name: f.name || last.name,
-            role: f.role || last.role,
-            language: f.language || last.language,
-            hourly_rate: f.hourly_rate || (last.rate != null ? String(last.rate) : ""),
-            linkedin_link: f.linkedin_link || last.linkedin,
-            portfolio_link: f.portfolio_link || last.portfolio,
-            github_link: f.github_link || last.github,
-          }));
-        }
-      })
-      .catch(() => {
-        /* the form still works without pre-fill */
-      });
+        setMine(list);
+        setForm((f) => ({
+          ...f,
+          name: f.name || p?.name || last?.name || "",
+          position: f.position || p?.position || last?.role || "",
+          language: f.language || last?.language || "",
+          hourly_rate: f.hourly_rate || (last?.rate != null ? String(last.rate) : ""),
+        }));
+      }
+    );
     return () => {
       ignore = true;
     };
@@ -84,36 +82,29 @@ const ApplyProposal = ({ work, user }) => {
     setError("");
 
     const name = form.name.trim();
-    const role = form.role.trim();
+    const position = form.position.trim();
     const note = form.description.trim();
     const rate = String(form.hourly_rate).trim();
 
     if (!name) return setError("Enter your name.");
-    if (!role) return setError("Enter your role, for example Graphic Designer.");
+    if (!position) return setError("Enter your position, for example Graphic Designer.");
     if (note.length < 20) return setError("Write a short proposal (at least 20 characters) for the owner.");
     if (rate && (!Number.isFinite(Number(rate)) || Number(rate) < 0)) {
       return setError("Hourly rate must be a number, 0 or more.");
     }
-    for (const [key, label] of [
-      ["linkedin_link", "LinkedIn"],
-      ["portfolio_link", "Portfolio"],
-      ["github_link", "GitHub"],
-    ]) {
-      const v = form[key].trim();
-      if (v && !isUrl(v)) return setError(`${label} link must start with https://`);
-    }
+    if (form.deadline && Number.isNaN(Date.parse(form.deadline))) return setError("Enter a valid delivery date.");
 
     const payload = {
       user_id: user.id,
+      freelance_work_id: Number(work.id), // nullable|exists:freelancer_works,id
       name,
-      role,
+      role: getUserRole(user) || "user", // account role from the saved login: "vendor" or "user"
+      position,
       description: buildDescription(work, note),
     };
     if (form.language.trim()) payload.language = form.language.trim();
     if (rate) payload.hourly_rate = Number(rate);
-    ["linkedin_link", "portfolio_link", "github_link"].forEach((k) => {
-      if (form[k].trim()) payload[k] = form[k].trim();
-    });
+    if (form.deadline) payload.deadline = form.deadline; // nullable|date
 
     setBusy(true);
     try {
@@ -168,11 +159,11 @@ const ApplyProposal = ({ work, user }) => {
                     <input id="ap-name" value={form.name} onChange={set("name")} maxLength={255} />
                   </div>
                   <div className="ap-field">
-                    <label htmlFor="ap-role">Your role</label>
+                    <label htmlFor="ap-position">Your position</label>
                     <input
-                      id="ap-role"
-                      value={form.role}
-                      onChange={set("role")}
+                      id="ap-position"
+                      value={form.position}
+                      onChange={set("position")}
                       maxLength={255}
                       placeholder="Graphic Designer"
                     />
@@ -205,52 +196,24 @@ const ApplyProposal = ({ work, user }) => {
                   </div>
 
                   <div className="ap-field is-full">
+                    <label htmlFor="ap-deadline">
+                      Delivery date <em>(optional)</em>
+                    </label>
+                    <input
+                      id="ap-deadline"
+                      type="date"
+                      value={form.deadline}
+                      onChange={set("deadline")}
+                    />
+                  </div>
+
+                  <div className="ap-field is-full">
                     <label htmlFor="ap-note">Your proposal</label>
                     <textarea
                       id="ap-note"
                       value={form.description}
                       onChange={set("description")}
                       placeholder="Why are you a good fit? What will you deliver and how soon?"
-                    />
-                  </div>
-
-                  <div className="ap-field is-full">
-                    <label htmlFor="ap-portfolio">
-                      Portfolio link <em>(optional)</em>
-                    </label>
-                    <input
-                      id="ap-portfolio"
-                      type="url"
-                      value={form.portfolio_link}
-                      onChange={set("portfolio_link")}
-                      maxLength={255}
-                      placeholder="https://"
-                    />
-                  </div>
-                  <div className="ap-field">
-                    <label htmlFor="ap-linkedin">
-                      LinkedIn <em>(optional)</em>
-                    </label>
-                    <input
-                      id="ap-linkedin"
-                      type="url"
-                      value={form.linkedin_link}
-                      onChange={set("linkedin_link")}
-                      maxLength={255}
-                      placeholder="https://"
-                    />
-                  </div>
-                  <div className="ap-field">
-                    <label htmlFor="ap-github">
-                      GitHub <em>(optional)</em>
-                    </label>
-                    <input
-                      id="ap-github"
-                      type="url"
-                      value={form.github_link}
-                      onChange={set("github_link")}
-                      maxLength={255}
-                      placeholder="https://"
                     />
                   </div>
                 </div>

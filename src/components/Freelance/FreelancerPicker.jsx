@@ -1,14 +1,38 @@
 import { useMemo, useState } from "react";
 import { useSelector } from "react-redux";
-import { UserCheck } from "lucide-react";
+import { MessageCircle, UserCheck } from "lucide-react";
 import { assignFreelancerToWork, reassignWork, fetchAssignmentsForWork } from "../../api/freelancerApi";
 import { useFreelancers } from "../../hooks/useFreelance";
 import FreelancerMeta from "./FreelancerMeta";
 import { apiMessage, normalizeAssignment } from "../../utils/freelancer";
+import { toWhatsAppUrl } from "../../utils/booking";
 import "./Freelance.css";
 import "./FreelancerExtras.css";
 
 const PREVIEW_COUNT = 5; // freelancer profiles shown before "Show all"
+
+// "Chat on WhatsApp" link to a freelancer (null when they have no number)
+const waLink = (person, work, from) =>
+  toWhatsAppUrl(
+    person?.phone,
+    `Hello ${person?.name}, this is ${from?.name || "the work owner"} about "${work.title}" (Work ID: ${work.id}) on Thozhaa.`
+  );
+
+const WaButton = ({ person, work, from }) => {
+  const href = waLink(person, work, from);
+  if (!href) return null;
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="fl-btn fl-btn-outline"
+      aria-label={`Chat with ${person.name} on WhatsApp`}
+    >
+      <MessageCircle size={14} /> WhatsApp
+    </a>
+  );
+};
 
 const initials = (n = "") =>
   n.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "F";
@@ -24,7 +48,8 @@ const initials = (n = "") =>
  * After the owner assigns someone: ONLY the assigned freelancer's profile is
  * shown - the other freelancers (and their images) are hidden. Until the
  * freelancer accepts, "Change freelancer" brings the list back.
- * Once the freelancer has taken the work it can no longer be changed.
+ * Once the freelancer has taken (accepted) the work, the change part is
+ * hidden for good: no "Change freelancer" button and no list.
  *
  * onAssigned(assignment) lets the parent put the new assignment on screen.
  */
@@ -42,7 +67,9 @@ const FreelancerPicker = ({ work, onAssigned }) => {
   const [busyId, setBusyId] = useState("");
   const [error, setError] = useState("");
 
-  const locked = !!work.assignment?.paid; // can change until payment
+  // the owner can change the freelancer only until the freelancer accepts (takes) the work
+  const taken = !!work.assignment?.taken;
+  const locked = taken || !!work.assignment?.paid;
   const currentId = work.assignment?.freelancerId || "";
 
   // the assigned freelancer: from the list (has the image), else from the assignment itself
@@ -116,7 +143,9 @@ const FreelancerPicker = ({ work, onAssigned }) => {
       </h3>
       <p className="fl-action-note">
         {locked
-          ? "This work has been paid, so it can't be changed now."
+          ? taken
+            ? "The freelancer has accepted this work."
+            : "This work has been paid, so it can't be changed now."
           : currentId
           ? "You can still change who does it."
           : "Choose a freelancer. They will get this work to accept."}
@@ -133,13 +162,15 @@ const FreelancerPicker = ({ work, onAssigned }) => {
               <strong>{assignedPerson.name}</strong>
               {assignedPerson.phone && <small>{assignedPerson.phone}</small>}
             </span>
+            <WaButton person={assignedPerson} work={work} from={me} />
             <span className="fl-status fl-status-green">
-              <i aria-hidden="true" /> {work.assignment?.taken ? "Accepted" : "Assigned"}
+              <i aria-hidden="true" /> {taken ? "Accepted" : "Assigned"}
             </span>
           </li>
         </ul>
       )}
 
+      {/* "Change freelancer" only until the freelancer accepts the work */}
       {currentId && !locked && (
         <button
           type="button"
@@ -181,6 +212,7 @@ const FreelancerPicker = ({ work, onAssigned }) => {
                       <strong>{p.name}</strong>
                       {p.phone && <small>{p.phone}</small>}
                     </span>
+                    <WaButton person={p} work={work} from={me} />
                     <button
                       type="button"
                       className="fl-btn fl-btn-primary"

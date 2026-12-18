@@ -2,10 +2,8 @@ import { Link, useParams } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { ArrowLeft, CalendarClock, SearchX, Hourglass, Send } from "lucide-react";
 import useFreelanceWorks from "../../hooks/useFreelance";
-import { formatINR, isAssignedTo, isOwner, thumbKey } from "../../utils/freelancer";
-import { categoryThumbs, onImgError } from "../../assets/freelance";
+import { formatINR, isAssignedTo, isOwner } from "../../utils/freelancer";
 import { toIndianNumber } from "../../utils/booking";
-import WorkLogo from "../../components/Freelance/WorkLogo";
 import StatusBadge from "../../components/Freelance/StatusBadge";
 import FlowTracker from "../../components/Freelance/FlowTracker";
 import FreelancerPicker from "../../components/Freelance/FreelancerPicker";
@@ -13,6 +11,17 @@ import AssignmentChecklist from "../../components/Freelance/AssignmentChecklist"
 import ApplyProposal from "../../components/Freelance/ApplyProposal";
 import "../../components/Freelance/Freelance.css";
 import "../../components/Freelance/FreelancerExtras.css";
+import "./WorkDetail.css";
+
+const WORK_FALLBACK_IMG = "/assets/free.jpg"; // used when the work has no profile_image
+const PERSON_FALLBACK_IMG = "/assets/pronew.jpg"; // used when the assigned freelancer has no photo
+
+// if an image fails to load, swap to its fallback once (no endless loop)
+const swapOnError = (fallback) => (e) => {
+  if (!e.currentTarget.src.endsWith(fallback)) {
+    e.currentTarget.src = fallback;
+  }
+};
 
 const fullDate = (d) =>
   d ? new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "-";
@@ -24,7 +33,9 @@ const showPhone = (p) => `+91 ${toIndianNumber(p)?.slice(2) || p}`;
 
 const Person = ({ label, name, phone, image, reveal }) => (
   <div className="fl-person">
-    <span className="fl-avatar">{image ? <img src={image} alt="" /> : initials(name)}</span>
+    <span className="fl-avatar">
+      {image ? <img src={image} alt="" onError={swapOnError(PERSON_FALLBACK_IMG)} /> : initials(name)}
+    </span>
     <div>
       <small>{label}</small>
       <strong>{name}</strong>
@@ -141,19 +152,18 @@ const WorkDetail = () => {
         </Link>
       </div>
 
-      <div className="fl-container fl-detail">
+      <div className="fl-container fl-detail wd-detail">
         {/* ---------- Left: the work ---------- */}
-        <div className="fl-stack">
+        <div className="fl-stack wd-main">
           <section className="fl-panel fl-detail-top">
-            <div className="fl-detail-banner">
+            <div className="wd-banner">
               <img
-                src={categoryThumbs[thumbKey(work.category)] || categoryThumbs.other}
-                alt=""
-                onError={onImgError}
+                src={work.image || WORK_FALLBACK_IMG}
+                alt={work.company || work.title || ""}
+                onError={swapOnError(WORK_FALLBACK_IMG)}
               />
-              <WorkLogo work={work} size={64} />
             </div>
-            <div className="fl-detail-head">
+            <div className="fl-detail-head wd-head">
               <div className="fl-detail-brand">
                 {work.company && (
                   <>
@@ -196,7 +206,7 @@ const WorkDetail = () => {
         </div>
 
         {/* ---------- Right: freelancer list / status ---------- */}
-        <aside className="fl-sticky">
+        <aside className="fl-sticky wd-side">
           <section className="fl-panel">{panel}</section>
 
           <section className="fl-panel">
@@ -212,7 +222,7 @@ const WorkDetail = () => {
                 label="Assigned freelancer"
                 name={a.freelancer?.name || "Freelancer"}
                 phone={a.freelancer?.phone}
-                image={a.freelancer?.image}
+                image={a.freelancer?.image || PERSON_FALLBACK_IMG}
                 reveal={involved}
               />
             ) : (

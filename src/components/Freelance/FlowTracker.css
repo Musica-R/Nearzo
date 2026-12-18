@@ -1,0 +1,66 @@
+/* Progress line. Desktop / tablet: 6 steps in one row.
+   Phones (640px and below): a clean vertical timeline - dot on the left, name + hint on the right. */
+
+.fl-tracker.fl-tracker-6 .fl-tracker-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.fl-tracker.fl-tracker-6 li.is-current .fl-tracker-text strong {
+  color: var(--fl-primary-dark, #c4460f);
+}
+
+@media (max-width: 640px) {
+  .fl-tracker.fl-tracker-6 {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0;
+  }
+
+  .fl-tracker.fl-tracker-6 li {
+    flex-direction: row;
+    align-items: flex-start;
+    text-align: left;
+    gap: 14px;
+    padding: 0 0 22px;
+  }
+
+  .fl-tracker.fl-tracker-6 li:last-child {
+    padding-bottom: 0;
+  }
+
+  .fl-tracker.fl-tracker-6 .fl-tracker-dot {
+    flex: none;
+    width: 32px;
+    height: 32px;
+  }
+
+  /* vertical connector from this dot down to the next one */
+  .fl-tracker.fl-tracker-6 li:not(:last-child)::after {
+    top: 32px;
+    left: 14.5px;
+    width: 3px;
+    height: calc(100% - 32px);
+  }
+
+  .fl-tracker.fl-tracker-6 .fl-tracker-text {
+    align-items: flex-start;
+    gap: 2px;
+    padding-top: 4px;
+    text-align: left;
+  }
+
+  .fl-tracker.fl-tracker-6 .fl-tracker-text strong {
+    font-size: 0.95rem;
+    line-height: 1.25;
+  }
+
+  /* the hint is shown again on phones (the old rule hid it) */
+  .fl-tracker.fl-tracker-6 .fl-tracker-text small {
+    display: block;
+    font-size: 0.8rem;
+    line-height: 1.35;
+  }
+}

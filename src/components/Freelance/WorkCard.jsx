@@ -1,30 +1,34 @@
 import { Link } from "react-router-dom";
 import { CalendarClock, ArrowRight, Building2 } from "lucide-react";
-import { categoryThumbs, onImgError } from "../../assets/freelance";
-import { formatINR, thumbKey, displayStatus } from "../../utils/freelancer";
-import WorkLogo from "./WorkLogo";
+import { formatINR, displayStatus } from "../../utils/freelancer";
 import StatusBadge from "./StatusBadge";
 import "./Freelance.css";
 
+const FREE_IMG = "/assets/free.jpg";
+
 const shortDate = (d) =>
   d ? new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "-";
+
+// if the profile image fails to load, fall back to /assets/free.jpg (once, to avoid a loop)
+const onProfileImgError = (e) => {
+  if (!e.currentTarget.src.endsWith(FREE_IMG)) {
+    e.currentTarget.src = FREE_IMG;
+  }
+};
 
 const WorkCard = ({ work }) => (
   <Link to={`/freelance/${work.id}`} className="fl-card">
     <div className="fl-card-media">
       <img
-        src={categoryThumbs[thumbKey(work.category)] || categoryThumbs.other}
-        alt=""
+        src={work.image || FREE_IMG}
+        alt={work.company || work.title || ""}
         loading="lazy"
-        onError={onImgError}
+        onError={onProfileImgError}
       />
       <span className="fl-card-cat">{work.category}</span>
-      <span className="fl-card-logo">
-        <WorkLogo work={work} size={46} />
-      </span>
     </div>
 
-    <div className="fl-card-body">
+    <div className="fl-card-body" style={{ paddingTop: 16 }}>
       <div className="fl-card-brand">
         <span>{work.company || work.ownerName || "Work"}</span>
         <StatusBadge work={work} />

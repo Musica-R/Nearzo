@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Navigate, Link } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
 import {
@@ -5,15 +6,14 @@ import {
   Phone,
   MapPin,
   LogOut,
-  CalendarCheck,
   Briefcase,
-  Store,
-  GraduationCap,
   ChevronRight,
+  UserCog,
 } from "lucide-react";
 import { logout } from "../../redux/slices/authSlice";
 import { hasFreelancerType } from "../../utils/role";
 import MyBookings from "../../components/MyBookings/MyBookings";
+import ProfileDetails from "./ProfileDetails";
 import "./Profile.css";
 
 const initialsOf = (name = "") =>
@@ -35,6 +35,7 @@ const memberSince = (date) => {
 const Profile = () => {
   const { user } = useSelector((s) => s.auth);
   const dispatch = useDispatch();
+  const [showUpdate, setShowUpdate] = useState(false); // "Update profile" panel in the right column
 
   if (!user) return <Navigate to="/login" replace />;
 
@@ -47,15 +48,12 @@ const Profile = () => {
   ].filter((c) => c.value);
 
   const links = [
-    { to: "/activity", Icon: CalendarCheck, text: "My activity" },
-    { to: "/nearby-stall", Icon: Store, text: "Browse nearby shops" },
     { to: "/vendors", Icon: Briefcase, text: "Browse services" },
     ...(hasFreelancerType(user)
       ? [{ to: "/profile/freelance-work", Icon: Briefcase, text: "Freelance work update" }]
       : []),
-    ...(hasFreelancerType(user)
-      ? [{ to: "/freelance", Icon: GraduationCap, text: "Student Entrepreneur works" }]
-      : []),
+    // opens the Update profile panel on the right (freelancer: update form | others: switch role)
+    { to: "#update-profile", Icon: UserCog, text: hasFreelancerType(user) ? "Update profile" : "Become a freelancer", toggle: true },
   ];
 
   return (
@@ -113,19 +111,44 @@ const Profile = () => {
             <section className="profile-card">
               <h3>Quick links</h3>
               <div className="profile-links">
-                {links.map(({ to, Icon, text }) => (
-                  <Link key={to} to={to}>
-                    <span className="profile-link-ico"><Icon size={15} /></span>
-                    <span>{text}</span>
-                    <ChevronRight size={16} className="profile-link-go" />
-                  </Link>
-                ))}
+                {links.map(({ to, Icon, text, toggle }) => {
+                  const inner = (
+                    <>
+                      <span className="profile-link-ico"><Icon size={15} /></span>
+                      <span>{text}</span>
+                      <ChevronRight size={16} className="profile-link-go" />
+                    </>
+                  );
+                  // same-page item: opens / closes the Update profile panel on the right
+                  return toggle ? (
+                    <a
+                      key={to}
+                      href={to}
+                      className={showUpdate ? "is-active" : ""}
+                      aria-expanded={showUpdate}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setShowUpdate((v) => !v);
+                      }}
+                    >
+                      {inner}
+                    </a>
+                  ) : (
+                    <Link key={to} to={to}>
+                      {inner}
+                    </Link>
+                  );
+                })}
               </div>
             </section>
           </aside>
 
           <main className="profile-main">
-            <MyBookings userId={user.id} />
+            {showUpdate ? (
+              <ProfileDetails user={user} onClose={() => setShowUpdate(false)} />
+            ) : (
+              <MyBookings userId={user.id} />
+            )}
           </main>
         </div>
       </div>

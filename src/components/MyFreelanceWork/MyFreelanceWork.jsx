@@ -1,7 +1,7 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useSelector } from "react-redux";
-import { Briefcase, ChevronRight, PlusCircle, Inbox, BellRing, CheckCircle2, PackageCheck, Wallet, UserCheck } from "lucide-react";
+import { Briefcase, ChevronRight, PlusCircle, Inbox, BellRing, CheckCircle2, PackageCheck, Wallet, UserCheck, Star } from "lucide-react";
 import useFreelanceWorks from "../../hooks/useFreelance";
 import { updateAssignmentStatus } from "../../api/freelancerApi";
 import { apiMessage, displayStatus, formatINR, isAssignedTo, isOwner } from "../../utils/freelancer";
@@ -10,9 +10,27 @@ import WorkLogo from "../Freelance/WorkLogo";
 import StatusBadge from "../Freelance/StatusBadge";
 import WorkFollowUp from "../Freelance/WorkFollowUp";
 import FreelancerPicker from "../Freelance/FreelancerPicker";
+import Pagination from "../Freelance/Pagination";
 import "../Freelance/Freelance.css";
 import "../Freelance/FreelancerExtras.css";
 import "./MyFreelanceWork.css";
+
+// Rating of a work (GET /freelancer-works -> rating). null = nobody rated it yet.
+const WorkRating = ({ value }) =>
+  value === null || value === undefined ? (
+    <span className="mf-rating is-none">
+      <Star size={13} /> No rating
+    </span>
+  ) : (
+    <span className="mf-rating" role="img" aria-label={`Rated ${value} out of 5`}>
+      {[1, 2, 3, 4, 5].map((n) => (
+        <Star key={n} size={13} fill={n <= Math.round(value) ? "currentColor" : "none"} />
+      ))}
+      <b>{Number(value).toFixed(1)}</b>
+    </span>
+  );
+
+const PAGE_SIZE = 3; // works shown on one page
 
 const day = (d) =>
   d ? new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "-";
@@ -26,14 +44,14 @@ const nextAction = (w, tab) => {
   const a = w.assignment;
   if (tab === "posted") {
     if (!a) return { kind: "assign", label: "Assign freelancer" };
-    if (!a.taken) return null;
+    if (!a.taken || !a.delivered) return null; // nothing to do until the work is delivered
     if (!a.paid) return { kind: "flag", field: "paid", label: "Mark paid", Icon: Wallet };
-    if (a.delivered && !a.finished) return { kind: "flag", field: "finished", label: "Mark finished", Icon: CheckCircle2 };
+    if (!a.finished) return { kind: "flag", field: "finished", label: "Mark finished", Icon: CheckCircle2 };
     return null;
   }
   if (!a) return null;
   if (!a.taken) return { kind: "flag", field: "taken", label: "Accept work", Icon: UserCheck };
-  if (a.paid && !a.delivered) return { kind: "flag", field: "delivered", label: "Mark delivered", Icon: PackageCheck };
+  if (!a.delivered) return { kind: "flag", field: "delivered", label: "Mark delivered", Icon: PackageCheck };
   return null;
 };
 
@@ -42,16 +60,16 @@ const nextStep = (w, tab) => {
   if (tab === "posted") {
     if (!a) return "Assign a freelancer";
     if (!a.taken) return `Waiting for ${a.freelancer?.name || "the freelancer"} to accept`;
-    if (!a.paid) return "Accepted · pay the freelancer";
-    if (!a.delivered) return "Paid · freelancer is working";
-    if (!a.finished) return "Delivered · rate and finish";
+    if (!a.delivered) return "Accepted · freelancer is working";
+    if (!a.paid) return "Delivered · mark it paid";
+    if (!a.finished) return "Paid · approve and finish";
     return "Completed";
   }
   if (!a) return "";
   if (!a.taken) return "Assigned to you · accept the work";
-  if (!a.paid) return "Send your QR to the owner to get paid";
-  if (!a.delivered) return "Paid · deliver before the deadline";
-  if (!a.finished) return "Delivered · waiting for the owner to finish";
+  if (!a.delivered) return "Accepted · deliver before the deadline";
+  if (!a.paid) return "Delivered · send your QR to the owner to get paid";
+  if (!a.finished) return "Paid · waiting for the owner to finish";
   return `${formatINR(w.amount)} earned`;
 };
 
@@ -61,8 +79,8 @@ const MiniFlow = ({ work }) => {
   if (!a) return null;
   const steps = [
     ["Taken", a.taken],
-    ["Paid", a.paid],
     ["Delivered", a.delivered],
+    ["Paid", a.paid],
     ["Finished", a.finished],
   ];
   return (
@@ -77,12 +95,18 @@ const MiniFlow = ({ work }) => {
   );
 };
 
-const MyFreelanceWork = ({ title = "My Freelance Work" }) => {
+/**
+ * tab (optional): "posted" | "assigned". When the profile sidebar chooses the tab,
+ * pass it here - the inner tab buttons are hidden and only that list is shown.
+ */
+const MyFreelanceWork = ({ title = "My Freelance Work", tab: forcedTab }) => {
   const user = useSelector((s) => s.auth.user);
   const { works, loading, error: loadError, reload, updateWork } = useFreelanceWorks();
   const isVendor = getUserRole(user) === "vendor";
 
-  const [tab, setTab] = useState(isVendor ? "posted" : "assigned");
+  const [ownTab, setTab] = useState(isVendor ? "posted" : "assigned");
+  const tab = forcedTab === "posted" && !isVendor ? "assigned" : forcedTab || ownTab;
+  const [page, setPage] = useState(1);
   const [busy, setBusy] = useState("");
   const [pickerId, setPickerId] = useState(null); // work whose freelancer list is open
   const [error, setError] = useState({ id: null, text: "" });
@@ -94,6 +118,15 @@ const MyFreelanceWork = ({ title = "My Freelance Work" }) => {
   const active = [...posted, ...assigned].filter((w) => ["assigned", "in_progress"].includes(displayStatus(w))).length;
 
   const list = tab === "posted" ? posted : assigned;
+  const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+  const current = Math.min(page, pages);
+  const pageItems = list.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
+
+  // back to page 1 when the sidebar / tab changes
+  useEffect(() => {
+    setPage(1);
+    setPickerId(null);
+  }, [tab]);
   const attn = (w) => !!nextAction(w, tab);
   const attnPosted = posted.filter((w) => !!nextAction(w, "posted")).length;
   const attnAssigned = assigned.filter((w) => !!nextAction(w, "assigned")).length;
@@ -116,10 +149,10 @@ const MyFreelanceWork = ({ title = "My Freelance Work" }) => {
   };
 
   return (
-    <section className="mf-card">
+    <section className="mf-card" id="mf-work">
       <div className="mf-head">
         <h3>
-          <Briefcase size={18} /> {title}
+          <Briefcase size={18} /> {forcedTab ? (tab === "posted" ? "Posted by me" : "Assigned to me") : title}
         </h3>
         {isVendor ? (
           <Link to="/become-vendor" className="mf-post">
@@ -147,13 +180,13 @@ const MyFreelanceWork = ({ title = "My Freelance Work" }) => {
           <strong>{active}</strong>
           <span>In progress</span>
         </div>
-        <div>
+        {/* <div>
           <strong>{formatINR(earned)}</strong>
           <span>Earned</span>
-        </div>
+        </div> */}
       </div>
 
-      {isVendor && (
+      {isVendor && !forcedTab && (
         <div className="mf-tabs" role="tablist">
           <button
             type="button"
@@ -204,7 +237,7 @@ const MyFreelanceWork = ({ title = "My Freelance Work" }) => {
         </div>
       ) : (
         <ul className="mf-list">
-          {list.map((w) => {
+          {pageItems.map((w) => {
             const action = nextAction(w, tab);
             const needs = attn(w);
             const other = tab === "posted" ? w.assignment?.freelancer?.name : null;
@@ -226,6 +259,7 @@ const MyFreelanceWork = ({ title = "My Freelance Work" }) => {
                       {" · "}
                       {day(w.createdAt)}
                     </span>
+                    <WorkRating value={w.rating} />
                     <span className="mf-next">
                       {needs && <BellRing size={12} />} {nextStep(w, tab)}
                     </span>
@@ -292,6 +326,10 @@ const MyFreelanceWork = ({ title = "My Freelance Work" }) => {
             );
           })}
         </ul>
+      )}
+
+      {!loading && !loadError && list.length > 0 && (
+        <Pagination page={current} pages={pages} onChange={setPage} target="mf-work" />
       )}
     </section>
   );

@@ -1,0 +1,161 @@
+/* Work detail page (student view) - banner image + mobile layout.
+   Everything here is prefixed wd- so it never clashes with the other Freelance styles.
+   Import it AFTER Freelance.css. */
+
+/* ---------- Banner: the work's profile image (or /assets/free.jpg) ---------- */
+.fl-detail-top .wd-banner {
+  position: relative;
+  height: 220px;
+  background: #eef0f6;
+}
+
+.fl-detail-top .wd-banner > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* no overlapping logo any more, so the head needs normal padding */
+.fl-detail-top .wd-head {
+  padding: 22px 26px 24px;
+}
+
+/* grid children must be allowed to shrink, otherwise long words push the page sideways */
+.wd-detail > .wd-main,
+.wd-detail > .wd-side {
+  min-width: 0;
+}
+
+.wd-detail .fl-person > div {
+  min-width: 0;
+}
+
+/* ---------- Tablet ---------- */
+@media (max-width: 1024px) {
+  .wd-detail {
+    gap: 18px;
+  }
+
+  .fl-detail-top .wd-banner {
+    height: 240px;
+  }
+}
+
+/* ---------- Large phones ---------- */
+@media (max-width: 760px) {
+  .fl-detail-top .wd-banner {
+    height: 200px;
+  }
+
+  .wd-detail .fl-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  /* amount on its own full-width row, deadline + posted side by side */
+  .wd-detail .fl-fact.is-amount {
+    grid-column: 1 / -1;
+  }
+
+  .wd-detail .fl-fact {
+    min-width: 0;
+  }
+
+  .wd-detail .fl-fact strong {
+    overflow-wrap: anywhere;
+  }
+}
+
+/* ---------- Phones ---------- */
+@media (max-width: 560px) {
+  .wd-detail {
+    gap: 14px;
+    padding-top: 0;
+  }
+
+  .wd-main {
+    gap: 14px;
+  }
+
+  .fl-detail-top .wd-banner {
+    height: 170px;
+  }
+
+  .fl-detail-top .wd-head {
+    padding: 16px 16px 18px;
+  }
+
+  .wd-detail .fl-detail-brand {
+    gap: 6px;
+    font-size: 0.78rem;
+  }
+
+  .wd-detail .fl-detail-head h1 {
+    margin: 6px 0 12px;
+    font-size: 1.3rem;
+    line-height: 1.3;
+  }
+
+  .wd-detail .fl-fact {
+    padding: 10px 12px;
+  }
+
+  .wd-detail .fl-fact strong {
+    font-size: 0.92rem;
+  }
+
+  .wd-detail .fl-fact.is-amount strong {
+    font-size: 1.2rem;
+  }
+
+  .wd-detail .fl-panel h3 {
+    font-size: 1rem;
+    margin-bottom: 10px;
+  }
+
+  .wd-detail .fl-desc {
+    font-size: 0.9rem;
+    line-height: 1.65;
+  }
+
+  /* people + amount cards */
+  .wd-detail .fl-person {
+    gap: 10px;
+  }
+
+  .wd-detail .fl-pay-row {
+    gap: 6px;
+  }
+
+  /* buttons in the action panel are full width and easy to tap */
+  .wd-side .fl-btn {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+  }
+
+  /* checklist rows (Accept / Deliver / Mark as paid ...): text on top, full-width button below */
+  .wd-side .fl-check-row {
+    flex-wrap: wrap;
+  }
+
+  .wd-side .fl-check-row .fl-check-text {
+    flex: 1 1 calc(100% - 40px);
+  }
+
+  .wd-side .fl-check-row .fl-btn {
+    flex: 1 1 100%;
+  }
+}
+
+/* ---------- Small phones ---------- */
+@media (max-width: 360px) {
+  .fl-detail-top .wd-banner {
+    height: 150px;
+  }
+
+  .wd-detail .fl-detail-head h1 {
+    font-size: 1.15rem;
+  }
+}

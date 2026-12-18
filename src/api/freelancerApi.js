@@ -12,6 +12,10 @@ import api from "./axios";
 // GET  /freelancer-works  -> { status: true, data: [ ...works ] }
 export const fetchFreelancerWorks = () => api.get("/freelancer-works");
 
+// GET /freelancer-categories -> { message, data: [ { id, name, image, status, ... } ] }
+// The work categories (Design & Posters, Website & App, ...) come from here, not from a fixed list.
+export const fetchFreelancerCategories = () => api.get("/freelancer-categories");
+
 // Owner picks a freelancer for a work.
 // POST /freelancer-assign-work  { freelancer_work_id, user_id }
 export const assignFreelancerToWork = ({ freelancer_work_id, user_id }) =>
@@ -64,3 +68,8 @@ export const rateWork = (payload) => api.post("/rate-work", payload);
 export const storeTicket = (payload) => api.post("/ticket-store", payload);
 export const updateProfile = (payload) => api.post("/update-profile", payload);
 export const reassignWork = (payload) => api.post("/reassign-work", payload);
+
+// GET /user-profile-list?user_id=3 -> { success, message, data: { id, name, email, mobile_number,
+//   position, location, linkedin_link, portfolio_link, github_link, profile_image, type[], ... } }
+// Used to pre-fill the profile page and the "Apply for this work" form.
+export const fetchUserProfile = (user_id) => api.get("/user-profile-list", { params: { user_id } });

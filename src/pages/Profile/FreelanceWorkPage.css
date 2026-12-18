@@ -1,0 +1,141 @@
+/* Freelance work page: sidebar menu. Everything is prefixed "fwp-". */
+
+.fwp-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.fwp-nav h3 {
+  margin: 0 0 10px;
+  padding: 0 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fwp-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--pf-ink, #14213d);
+  font: 500 0.9rem "Segoe UI", sans-serif;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.fwp-item:hover {
+  background: var(--pf-soft, #f4f6fa);
+}
+
+.fwp-item:focus-visible {
+  outline: 2px solid var(--pf-primary, #ff6b35);
+  outline-offset: 2px;
+}
+
+.fwp-ico {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 11px;
+  background: var(--pf-soft, #f4f6fa);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.fwp-label {
+  flex: 1;
+  min-width: 0;
+}
+
+.fwp-go {
+  flex-shrink: 0;
+  color: var(--pf-faint, #9aa3b5);
+}
+
+.fwp-item.is-active {
+  background: #fff1ea;
+  color: #c4460f;
+  font-weight: 700;
+}
+
+.fwp-item.is-active .fwp-ico {
+  background: var(--pf-primary, #ff6b35);
+  color: #fff;
+}
+
+.fwp-item.is-active .fwp-go {
+  color: #c4460f;
+}
+
+/* sub menu under "My Freelance Work" */
+.fwp-sub {
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+  margin: 2px 0 4px 28px;
+  padding-left: 12px;
+  border-left: 2px solid var(--pf-line, #e4e8f0);
+}
+
+.fwp-group.is-open .fwp-sub {
+  display: flex;
+}
+
+.fwp-item.is-sub {
+  padding: 7px 10px;
+  font-size: 0.86rem;
+}
+
+.fwp-item.is-sub .fwp-ico {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+}
+
+.fwp-hint {
+  margin: 0 0 12px;
+  font-size: 0.86rem;
+  color: #5b6478;
+}
+
+@media (max-width: 1000px) {
+  .fwp-nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .fwp-nav h3 {
+    flex-basis: 100%;
+  }
+
+  .fwp-item {
+    width: auto;
+  }
+
+  .fwp-go {
+    display: none;
+  }
+
+  .fwp-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .fwp-sub {
+    margin: 0;
+    padding-left: 0;
+    border-left: 0;
+    flex-direction: row;
+  }
+}

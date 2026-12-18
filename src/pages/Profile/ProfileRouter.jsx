@@ -1,11 +1,13 @@
+import { useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
-import { Mail, Phone, MapPin, LogOut, Briefcase, Store, ChevronRight } from "lucide-react";
+import { Mail, Phone, MapPin, LogOut, Briefcase, Store, ChevronRight, UserCog } from "lucide-react";
 import { getUserRole, getUserType, getTypeList, hasFreelancerType } from "../../utils/role";
 import { logout } from "../../redux/slices/authSlice";
 import MyBookings from "../../components/MyBookings/MyBookings";
 // Your existing customer profile page
 import UserProfile from "./Profile";
+import ProfileDetails from "./ProfileDetails";
 import "./Profile.css";
 
 const initialsOf = (name = "") =>
@@ -19,6 +21,7 @@ const initialsOf = (name = "") =>
 
 const VendorProfile = ({ user }) => {
   const dispatch = useDispatch();
+  const [showUpdate, setShowUpdate] = useState(false); // "Update profile" panel in the right column
   const type = getUserType(user);
   const typeList = getTypeList(user); // e.g. ["Home Services", "Freelancer"]
 
@@ -97,6 +100,20 @@ const VendorProfile = ({ user }) => {
                     <ChevronRight size={16} className="profile-link-go" />
                   </Link>
                 )}
+                {/* opens the Update profile panel on the right (freelancer: update form | others: switch role) */}
+                <a
+                  href="#update-profile"
+                  className={showUpdate ? "is-active" : ""}
+                  aria-expanded={showUpdate}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    setShowUpdate((v) => !v);
+                  }}
+                >
+                  <span className="profile-link-ico"><UserCog size={15} /></span>
+                  <span>{hasFreelancerType(user) ? "Update profile" : "Become a freelancer"}</span>
+                  <ChevronRight size={16} className="profile-link-go" />
+                </a>
                 <Link to="/service">
                   <span className="profile-link-ico"><Briefcase size={15} /></span>
                   <span>Browse services</span>
@@ -107,7 +124,11 @@ const VendorProfile = ({ user }) => {
           </aside>
 
           <main className="profile-main">
-            <MyBookings userId={user.id} />
+            {showUpdate ? (
+              <ProfileDetails user={user} onClose={() => setShowUpdate(false)} />
+            ) : (
+              <MyBookings userId={user.id} />
+            )}
           </main>
         </div>
       </div>

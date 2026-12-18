@@ -11,8 +11,8 @@ import {
   GraduationCap,
   Inbox,
 } from "lucide-react";
-import useFreelanceWorks from "../../hooks/useFreelance";
-import { WORK_CATEGORIES, displayStatus, formatINR, isAssignedTo, isOwner } from "../../utils/freelancer";
+import useFreelanceWorks, { useFreelancerCategories } from "../../hooks/useFreelance";
+import { displayStatus, isAssignedTo, isOwner } from "../../utils/freelancer";
 import { getUserRole } from "../../utils/role";
 import WorkCard from "../../components/Freelance/WorkCard";
 import FreelancerList from "../../components/Freelance/FreelancerList";
@@ -30,6 +30,7 @@ const HOW_IT_WORKS = [
 
 const Freelance = () => {
   const { works, loading, error, reload } = useFreelanceWorks();
+  const { categories } = useFreelancerCategories();
   const user = useSelector((s) => s.auth.user);
   const canPost = getUserRole(user) === "vendor"; // this page is only reachable with the Freelancer type
 
@@ -37,21 +38,13 @@ const Freelance = () => {
   const [category, setCategory] = useState("all");
   const [show, setShow] = useState("all"); // all | open | mine
 
-  const stats = useMemo(() => {
-    const open = works.filter((w) => displayStatus(w) === "open");
-    return {
-      open: open.length,
-      amount: open.reduce((sum, w) => sum + w.amount, 0),
-      finished: works.filter((w) => displayStatus(w) === "finished").length,
-    };
-  }, [works]);
-
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
     return works.filter((w) => {
+      if (displayStatus(w) === "finished") return false; // finished works are not listed here
       if (show === "open" && displayStatus(w) !== "open") return false;
       if (show === "mine" && !(isOwner(w, user) || isAssignedTo(w, user))) return false;
-      if (category !== "all" && w.category !== category) return false;
+      if (category !== "all" && String(w.categoryId) !== category) return false;
       if (!q) return true;
       return [w.title, w.description, w.company, w.category].some((t) =>
         String(t || "").toLowerCase().includes(q)
@@ -59,10 +52,11 @@ const Freelance = () => {
     });
   }, [works, query, category, show, user]);
 
-  // 6 works per page; a new search or filter goes back to page 1
+  // 9 works per page (3 rows of 3); a new search or filter goes back to page 1
+  const PER_PAGE = 9;
   const [page, setPage] = useState(1);
   useEffect(() => setPage(1), [query, category, show]);
-  const pages = Math.max(1, Math.ceil(visible.length / 6));
+  const pages = Math.max(1, Math.ceil(visible.length / PER_PAGE));
   const current = Math.min(page, pages);
 
   const chip = (active, label, onClick) => (
@@ -87,11 +81,6 @@ const Freelance = () => {
               <a href="#fl-students" className="fl-btn fp-light">View students</a>
             </div>
           </div>
-          <dl className="fp-stats">
-            <div><dt>Open works</dt><dd>{stats.open}</dd></div>
-            <div><dt>Up for grabs</dt><dd>{formatINR(stats.amount)}</dd></div>
-            <div><dt>Finished</dt><dd>{stats.finished}</dd></div>
-          </dl>
         </header>
 
         <ol className="fp-steps">
@@ -119,7 +108,7 @@ const Freelance = () => {
             <h3>Category</h3>
             <div className="fp-options">
               {chip(category === "all", "All categories", () => setCategory("all"))}
-              {WORK_CATEGORIES.map((c) => chip(category === c, c, () => setCategory(c)))}
+              {categories.map((c) => chip(category === c.id, c.name, () => setCategory(c.id)))}
             </div>
           </aside>
 
@@ -146,7 +135,7 @@ const Freelance = () => {
             ) : (
               <>
                 <div className="fl-grid">
-                  {visible.slice((current - 1) * 6, current * 6).map((work) => <WorkCard key={work.id} work={work} />)}
+                  {visible.slice((current - 1) * PER_PAGE, current * PER_PAGE).map((work) => <WorkCard key={work.id} work={work} />)}
                 </div>
                 <Pagination page={current} pages={pages} onChange={setPage} target="fl-works" />
               </>
