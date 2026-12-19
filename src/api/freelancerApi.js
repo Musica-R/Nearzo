@@ -36,7 +36,8 @@ export const updateAssignmentStatus = ({ assignment_id, field, value }) =>
 // !!! CONFIRM THIS ENDPOINT !!!
 // The list of users who registered as "Freelancer" (shown on the right side of the
 // work page so the owner can assign one). Replace the path with your real endpoint.
-export const fetchFreelancers = () => api.get("/freelancer");
+// Paginated: { total, current_page, per_page, last_page, data: [...] }  (?page=2 for the next page)
+export const fetchFreelancers = (params = {}) => api.get("/freelancer", { params });
 
 
 // !!! CONFIRM THIS ENDPOINT !!!
@@ -66,6 +67,12 @@ export const submitFreelancerProfile = (payload) => api.post("/freelancer-profil
 export const fetchFreelancerProfiles = (params = {}) => api.get("/freelancer-profiles", { params });
 export const rateWork = (payload) => api.post("/rate-work", payload);
 export const storeTicket = (payload) => api.post("/ticket-store", payload);
+
+// Vendor (work owner) changes the status of a ticket.
+// POST /ticket/update-status  { ticket_id, status }   status: approved | rejected | pending
+export const updateTicketStatus = ({ ticket_id, status }) =>
+  api.post("/ticket/update-status", { ticket_id, status });
+
 export const updateProfile = (payload) => api.post("/update-profile", payload);
 export const reassignWork = (payload) => api.post("/reassign-work", payload);
 

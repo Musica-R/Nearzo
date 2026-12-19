@@ -187,7 +187,7 @@ const AssignmentChecklist = ({ work, user, onChange }) => {
         </>
       )}
 
-      <WorkFollowUp work={work} user={user} />
+      <WorkFollowUp work={work} user={user} onChange={onChange} />
 
       {chatHref && (
         <a

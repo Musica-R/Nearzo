@@ -6,6 +6,15 @@ import "./FreelancerList.css";
 const DEFAULT_AVATAR = "/assets/pronew.jpg";
 const TOP_COUNT = 6;
 
+// five stars, filled up to the rating (5 -> all five, 3.6 -> four)
+const StarRow = ({ value }) => (
+  <span className="fs-stars" role="img" aria-label={value ? `Rated ${value.toFixed(1)} out of 5` : "Not rated yet"}>
+    {[1, 2, 3, 4, 5].map((n) => (
+      <Star key={n} size={14} fill={n <= Math.round(value) ? "currentColor" : "none"} />
+    ))}
+  </span>
+);
+
 // if the profile image fails to load, fall back to /assets/pronew.jpg (once, to avoid a loop)
 const onAvatarError = (e) => {
   if (!e.currentTarget.src.endsWith(DEFAULT_AVATAR)) {
@@ -57,16 +66,20 @@ const FreelancerList = () => {
                 onError={onAvatarError}
               />
               <h3>{p.name}</h3>
+              {p.position && <p className="fs-role">{p.position}</p>}
               <p className="fs-place"><MapPin size={13} /> {p.location || "Location not added"}</p>
-              <div className="fs-nums">
+              <div className={`fs-nums${p.completed == null ? " fs-nums--single" : ""}`}>
                 <div>
                   <strong><Star size={15} fill={p.rating ? "currentColor" : "none"} /> {p.rating ? p.rating.toFixed(1) : "New"}</strong>
-                  <span>Rating</span>
+                  <StarRow value={p.rating} />
+                  <span>{p.rating ? "Rating" : "Not rated yet"}</span>
                 </div>
-                <div>
-                  <strong>{p.completed || 0}</strong>
-                  <span>Completed</span>
-                </div>
+                {p.completed != null && (
+                  <div>
+                    <strong>{p.completed}</strong>
+                    <span>Completed</span>
+                  </div>
+                )}
               </div>
               <div className="fs-links">
                 {p.links?.length ? (

@@ -314,7 +314,7 @@ const MyFreelanceWork = ({ title = "My Freelance Work", tab: forcedTab }) => {
                     )}
                   </div>
                 )}
-                <WorkFollowUp work={w} user={user} />
+                <WorkFollowUp work={w} user={user} onChange={updateWork} />
 
 
                 {error.id === w.id && (

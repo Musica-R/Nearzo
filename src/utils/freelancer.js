@@ -73,8 +73,14 @@ export const apiMessage = (err, fallback = "Something went wrong. Please try aga
 
 const flag = (v) => v === true || v === 1 || v === "1" || v === "true";
 
+// GET /freelancer  data[] -> { id, name, mobile_number, profile_image, location, position,
+//   linkedin_link, portfolio_link, github_link, rating, ... }
 export const normalizePerson = (raw) => {
   if (!raw || typeof raw !== "object") return null;
+  // the links are now on the person itself; older responses nested them in freelancer_profiles[0]
+  const nested = raw.freelancer_profiles?.[0] || {};
+  const rating = Number(raw.rating ?? raw.average_rating);
+  const completed = raw.total_completed_works ?? raw.completed_works ?? raw.completed;
   return {
     id: String(raw.id ?? raw.user_id ?? ""),
     name: raw.name || raw.full_name || "Freelancer",
@@ -82,14 +88,17 @@ export const normalizePerson = (raw) => {
     email: raw.email || "",
     image: mediaUrl(raw.profile_image),
     location: raw.location || "",
-    rating: Number(raw.average_rating) || 0,
-    completed: Number(raw.total_completed_works) || 0,
+    position: raw.position || nested.position || "",
+    // 0 = not rated yet
+    rating: Number.isFinite(rating) && rating > 0 ? rating : 0,
+    // null = the API does not send it (the screens hide the number instead of showing a false 0)
+    completed: completed == null || completed === "" ? null : Number(completed) || 0,
     links: [
       ["LinkedIn", "linkedin_link"],
       ["Portfolio", "portfolio_link"],
       ["GitHub", "github_link"],
     ]
-      .map(([label, key]) => ({ label, url: raw.freelancer_profiles?.[0]?.[key] }))
+      .map(([label, key]) => ({ label, url: raw[key] || nested[key] }))
       .filter((l) => /^https?:\/\//i.test(l.url || "")),
   };
 };
@@ -155,6 +164,21 @@ const categoryName = (c) => {
   return String(name || "").trim() || "Other";
 };
 
+// GET /freelancer-works -> work.tickets[]   { id, user_id, freelancer_id, work_id, name, description, status }
+export const normalizeTicket = (raw) => {
+  if (!raw || typeof raw !== "object" || raw.id == null) return null;
+  return {
+    id: raw.id,
+    userId: String(raw.user_id ?? ""),
+    freelancerId: String(raw.freelancer_id ?? ""),
+    workId: String(raw.work_id ?? ""),
+    name: raw.name || "",
+    description: raw.description || "",
+    status: String(raw.status || "pending").toLowerCase(),
+    createdAt: raw.created_at || null,
+  };
+};
+
 /**
  * Work shape used by the screens (API fields -> readable names):
  *   work_title -> title, company_name -> company, amount -> amount (number),
@@ -180,6 +204,8 @@ export const normalizeWork = (raw) => ({
   image: mediaUrl(raw.profile_image),
   status: String(raw.status || "active").toLowerCase(),
   createdAt: raw.created_at || null,
+  // tickets raised on this work (freelancer raises, vendor updates the status)
+  tickets: Array.isArray(raw.tickets) ? raw.tickets.map(normalizeTicket).filter(Boolean) : [],
   assignment:
     normalizeAssignment(rawAssignmentOf(raw)) || localAssignments.get(String(raw.id)) || null,
 });

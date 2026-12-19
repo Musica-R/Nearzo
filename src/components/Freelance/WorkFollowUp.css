@@ -1,25 +1,413 @@
+/* ==========================================================================
+   Work follow-up: rating + tickets (freelancer raises, vendor reviews)
+   ========================================================================== */
+
 .wf {
-    margin-top: 10px;
+    margin-top: 12px;
     display: grid;
-    gap: 8px;
-    justify-items: start;
+    gap: 12px;
+    width: 100%;
+    justify-items: stretch;
 }
 
+.wf-note {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--fl-bg, #f7f8fb);
+    color: var(--fl-muted, #667085);
+    font-size: 0.88rem;
+    line-height: 1.45;
+}
+
+/* ---------- cards ---------- */
+.wf-card {
+    background: var(--fl-surface, #fff);
+    border: 1px solid var(--fl-line, #e4e8f0);
+    border-radius: 14px;
+    padding: 14px;
+    box-shadow: var(--fl-shadow, 0 1px 2px rgba(20, 33, 61, 0.05));
+    display: grid;
+    gap: 12px;
+}
+
+.wf-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.wf-head-icon {
+    flex: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    background: var(--fl-primary-tint, #fff1ea);
+    color: var(--fl-primary, #ff6b35);
+}
+
+.wf-head h4 {
+    margin: 0;
+    font-size: 0.98rem;
+    color: var(--fl-ink, #14213d);
+}
+
+.wf-head small {
+    display: block;
+    margin-top: 1px;
+    font-size: 0.8rem;
+    color: var(--fl-muted, #667085);
+}
+
+.wf-count {
+    margin-left: auto;
+    min-width: 24px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--fl-bg, #f7f8fb);
+    color: var(--fl-ink, #14213d);
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-align: center;
+}
+
+/* ---------- form fields ---------- */
 .wf textarea {
     width: 100%;
-    min-height: 70px;
-    padding: 8px;
+    box-sizing: border-box;
+    min-height: 92px;
+    padding: 10px 12px;
     border: 1px solid #d0d5dd;
-    border-radius: 8px;
+    border-radius: 10px;
     font: inherit;
+    line-height: 1.5;
+    resize: vertical;
+    background: #fff;
+}
+
+.wf textarea:focus {
+    outline: none;
+    border-color: var(--fl-primary, #ff6b35);
+    box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.15);
+}
+
+.wf-counter {
+    margin-top: -6px;
+    text-align: right;
+    font-size: 0.75rem;
+    color: var(--fl-muted, #667085);
+}
+
+.wf-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.wf-actions .fl-btn {
+    flex: 0 0 auto;
+}
+
+/* ---------- rating ---------- */
+.wf-stars {
+    display: flex;
+    gap: 2px;
 }
 
 .wf-star {
     border: 0;
     background: none;
-    font-size: 26px;
-    color: #ff6b35;
+    padding: 2px 3px;
+    font-size: 30px;
+    line-height: 1;
+    color: var(--fl-primary, #ff6b35);
     cursor: pointer;
+    transition: transform 0.12s ease;
+}
+
+.wf-star:hover {
+    transform: scale(1.18);
+}
+
+.wf-rating-line {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: #fff8e6;
+    border: 1px solid #fde7b0;
+    font-size: 0.9rem;
+    justify-self: start;
+}
+
+.wf-rating-line .wf-gold {
+    color: #f5a623;
+    letter-spacing: 1px;
+}
+
+/* ---------- "raise a ticket" prompt ---------- */
+.wf-raise {
+    border-style: dashed;
+    background: linear-gradient(180deg, #fffaf7, #fff);
+}
+
+.wf-raise p {
+    margin: 0;
+    color: var(--fl-muted, #667085);
+    font-size: 0.88rem;
+    line-height: 1.45;
+}
+
+/* ---------- ticket list ---------- */
+.wf-tickets {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 10px;
+}
+
+.wf-ticket {
+    --tone: #b7791f;
+    --tone-bg: #fef3c7;
+    display: grid;
+    gap: 10px;
+    padding: 12px;
+    background: #fff;
+    border: 1px solid var(--fl-line, #e4e8f0);
+    border-left: 4px solid var(--tone);
+    border-radius: 12px;
+}
+
+.wf-ticket[data-status="approved"] {
+    --tone: #15803d;
+    --tone-bg: #dcfce7;
+}
+
+.wf-ticket[data-status="rejected"] {
+    --tone: #b91c1c;
+    --tone-bg: #fee2e2;
+}
+
+.wf-ticket-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.wf-avatar {
+    flex: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--fl-ink, #14213d);
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.85rem;
+}
+
+.wf-who {
+    min-width: 0;
+    display: grid;
+}
+
+.wf-who strong {
+    font-size: 0.93rem;
+    color: var(--fl-ink, #14213d);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.wf-who small {
+    font-size: 0.76rem;
+    color: var(--fl-muted, #667085);
+}
+
+.wf-badge {
+    margin-left: auto;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--tone-bg);
+    color: var(--tone);
+    font-size: 0.76rem;
+    font-weight: 700;
+}
+
+.wf-badge i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--tone);
+}
+
+.wf-issue-label {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--fl-muted, #667085);
+}
+
+.wf-issue {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--fl-bg, #f7f8fb);
+    font-size: 0.92rem;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* ---------- vendor: status picker ---------- */
+.wf-seg {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+}
+
+.wf-seg button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 6px;
+    border: 1px solid #d0d5dd;
+    border-radius: 10px;
+    background: #fff;
+    color: var(--fl-ink, #14213d);
+    font: 600 0.82rem var(--fl-font-body, inherit);
+    cursor: pointer;
+    transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.wf-seg button:hover:not(:disabled) {
+    background: var(--fl-bg, #f7f8fb);
+}
+
+.wf-seg button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.wf-seg button[aria-checked="true"][data-s="pending"] {
+    background: #fef3c7;
+    border-color: #b7791f;
+    color: #b7791f;
+}
+
+.wf-seg button[aria-checked="true"][data-s="approved"] {
+    background: #dcfce7;
+    border-color: #15803d;
+    color: #15803d;
+}
+
+.wf-seg button[aria-checked="true"][data-s="rejected"] {
+    background: #fee2e2;
+    border-color: #b91c1c;
+    color: #b91c1c;
+}
+
+/* ---------- freelancer: where is my ticket ---------- */
+.wf-steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+}
+
+.wf-steps li {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--fl-muted, #667085);
+    text-align: center;
+}
+
+.wf-steps li::before {
+    content: "";
+    position: absolute;
+    top: 13px;
+    right: 50%;
+    width: 100%;
+    height: 2px;
+    background: var(--fl-line, #e4e8f0);
+}
+
+.wf-steps li:first-child::before {
+    display: none;
+}
+
+.wf-steps li span {
+    position: relative;
+    z-index: 1;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: #fff;
+    border: 2px solid var(--fl-line, #e4e8f0);
+}
+
+.wf-steps li.is-done {
+    color: var(--fl-ink, #14213d);
+}
+
+.wf-steps li.is-done::before {
+    background: #15803d;
+}
+
+.wf-steps li.is-done span {
+    background: #15803d;
+    border-color: #15803d;
+    color: #fff;
+}
+
+.wf-steps li.is-current span {
+    border-color: #b7791f;
+    color: #b7791f;
+    background: #fef3c7;
+}
+
+.wf-steps li.is-rejected::before {
+    background: #b91c1c;
+}
+
+.wf-steps li.is-rejected span {
+    background: #b91c1c;
+    border-color: #b91c1c;
+}
+
+/* ---------- messages ---------- */
+.wf-msg {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-size: 0.88rem;
+    background: #dcfce7;
+    color: #166534;
+}
+
+.wf-msg.is-error {
+    background: #fee2e2;
+    color: #991b1b;
 }
 
 .fw-form {

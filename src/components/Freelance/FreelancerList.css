@@ -208,3 +208,31 @@
 .fl-assign-item {
     flex-wrap: wrap;
 }
+
+/* ---- freelancer profile: position + rating stars ---- */
+.fs-role {
+    margin: 0 12px 4px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #ff6b35;
+}
+
+.fs-stars {
+    display: flex;
+    justify-content: center;
+    gap: 2px;
+    margin: 4px 0 2px;
+    color: #f5a623;
+}
+
+.fs-nums--single {
+    grid-template-columns: 1fr;
+}
+
+.fm-role {
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: #fff1ea;
+    color: #c4460f;
+    font-weight: 600;
+}

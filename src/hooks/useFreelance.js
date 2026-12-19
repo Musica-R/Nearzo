@@ -25,6 +25,19 @@ const listFrom = (body, extraKey) => {
   return [];
 };
 
+// GET /freelancer is paginated (20 per page). Read every page so the "top freelancers
+// by rating" are chosen from all of them, not only the first 20.
+export const fetchAllFreelancers = async () => {
+  const first = await fetchFreelancers();
+  let rows = listFrom(first.data, "freelancers");
+  const lastPage = Math.min(Number(first.data?.last_page) || 1, 25);
+  for (let page = 2; page <= lastPage; page += 1) {
+    const next = await fetchFreelancers({ page });
+    rows = rows.concat(listFrom(next.data, "freelancers"));
+  }
+  return rows;
+};
+
 // The newest assignment row (highest id) out of GET /freelancer-assignments.
 const latestRow = (body) => {
   const rows = listFrom(body);
@@ -73,8 +86,8 @@ const useFreelanceWorks = () => {
       // names of the freelancers (best effort - steps still work without them)
       const peopleById = new Map();
       try {
-        const pr = await fetchFreelancers();
-        listFrom(pr.data, "freelancers")
+        const rows = await fetchAllFreelancers();
+        rows
           .map(normalizePerson)
           .filter(Boolean)
           .forEach((p) => peopleById.set(p.id, p));
@@ -129,10 +142,10 @@ export const useFreelancers = (enabled = true) => {
     let ignore = false;
     setLoading(true);
     setError("");
-    fetchFreelancers()
-      .then((res) => {
+    fetchAllFreelancers()
+      .then((rows) => {
         if (ignore) return;
-        setPeople(listFrom(res.data, "freelancers").map(normalizePerson).filter(Boolean));
+        setPeople(rows.map(normalizePerson).filter(Boolean));
       })
       .catch((err) => !ignore && setError(apiMessage(err, "Could not load freelancers.")))
       .finally(() => !ignore && setLoading(false));
